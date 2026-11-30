@@ -1,0 +1,17 @@
+# ESPHome
+secrets.yaml
+.esphome/
+/.pioenvs/
+/.piolibdeps/
+*.bin
+# Logs (koennen VIN, MAC, GPS enthalten)
+*.log
+# Tests
+zero_srf/test/test_protocol
+zero_srf/test/t
+# macOS / Editor
+.DS_Store
+._*
+.vscode/
+.idea/
+__pycache__/

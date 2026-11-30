@@ -1,0 +1,25 @@
+# Lovelace-Karte (Dashboard → Karte hinzufügen → Manuell). Entity-IDs anpassen.
+type: vertical-stack
+cards:
+  - type: gauge
+    entity: sensor.zero_srf_batterie
+    name: Zero SR/F
+    min: 0
+    max: 110
+    needle: true
+    severity:
+      red: 0
+      yellow: 20
+      green: 40
+  - type: entities
+    state_color: true
+    entities:
+      - entity: binary_sensor.zero_srf_bike_verbunden
+      - entity: binary_sensor.zero_srf_ladestecker
+      - entity: binary_sensor.zero_srf_laedt
+      - entity: sensor.zero_srf_ladeleistung
+      - entity: sensor.zero_srf_restladezeit
+      - entity: sensor.zero_srf_ladeziel
+      - entity: sensor.zero_srf_kilometerstand
+      - entity: sensor.zero_srf_ble_status
+      - entity: sensor.zero_srf_letztes_ereignis
