@@ -1,4 +1,6 @@
-# Konfiguration der Komponente `zero_ble`
+# Configuration of the `zero_ble` component
+
+🇬🇧 English · 🇩🇪 [Deutsch](CONFIGURATION.de.md)
 
 ```yaml
 external_components:
@@ -6,61 +8,61 @@ external_components:
     components: [zero_ble]
 
 esp32_ble:
-  io_capability: keyboard_only   # ESP kann einen Passkey "eingeben" (über HA)
+  io_capability: keyboard_only   # the ESP can "type in" a passkey (via HA)
   auth_req_mode: sc_mitm_bond
   max_connections: 1
 
 esp32_ble_tracker:
-  scan_parameters: { active: true, continuous: true }   # Scan-Response liefert den Namen
+  scan_parameters: { active: true, continuous: true }   # the scan response provides the name
 
 ble_client:
   - id: zero_client
-    mac_address: "00:00:00:00:00:00"   # Platzhalter, die Komponente setzt die Adresse selbst
+    mac_address: "00:00:00:00:00:00"   # placeholder, the component sets the address itself
     auto_connect: true
 
 zero_ble:
   id: zero
   ble_client_id: zero_client
-  # alle folgenden Optionen sind optional
+  # all following options are optional
 ```
 
-| Option | Standard | Bedeutung |
+| Option | Default | Meaning |
 |---|---|---|
-| `poll_interval` | `5s` | Abstand zwischen zwei Abfragezyklen (Status + LiveData, ggf. + Ladekonfig + Reichweite) |
-| `request_timeout` | `4s` | Wartezeit auf eine Antwort, danach Timeout-Zähler und nächste Anfrage |
-| `initial_credits` | `32` | Terminal-I/O-Credits, die der ESP dem Bike beim Start gewährt (4–255) |
-| `chunk_delay` | `30ms` | Pause zwischen Teil-Writes, wenn ein Frame größer als die MTU ist |
-| `security_level` | `mitm` | `none`, `encrypt`, `no_mitm`, `mitm` – wie die Verschlüsselung angefordert wird |
-| `security_timeout` | `45s` | Zeit für Verschlüsselung/Pairing inkl. Code-Eingabe |
-| `setup_step_timeout` | `6s` | Zeit pro GATT-Schritt im Terminal-I/O-Setup |
-| `name_prefix` | `Zero` | Namensanfang zum Erkennen im Kopplungsmodus (ohne Groß-/Kleinschreibung) |
-| `bike_mac` | – | feste Adresse; dann ist kein Kopplungsmodus zum Lernen nötig |
-| `learn_timeout` | `5min` | Dauer des Kopplungsmodus |
-| `mask_sensitive` | `true` | Passcode-Feld im Statuspaket (Bytes 58–65) nie loggen/veröffentlichen |
-| `idle_release` | `0s` | > 0: trennt, wenn das Bike so lange nicht lädt (Handy kommt wieder dran) |
-| `reconnect_holdoff` | `10min` | Wartezeit nach `idle_release` |
-| `gatt_dump` | `true` | bei der ersten Verbindung alle Services/Characteristics loggen |
-| `restore_values` | `true` | letzte Werte im Flash speichern und beim Start veröffentlichen |
-| `write_mtu_char` | `false` | Char 09 (MTU) schreiben; die ZeroLogs-App tut das nicht |
-| `on_packet` | – | Automation mit `type` (uint16) und `payload` (`std::vector<uint8_t>`) für jedes empfangene Paket |
+| `poll_interval` | `5s` | Time between two polling cycles (status + live data, plus charge config + range if enabled) |
+| `request_timeout` | `4s` | How long to wait for a response; after that, the next request is sent |
+| `initial_credits` | `32` | Terminal I/O credits the ESP grants the bike at the start (4–255) |
+| `chunk_delay` | `30ms` | Pause between partial writes when a frame is larger than the MTU |
+| `security_level` | `mitm` | `none`, `encrypt`, `no_mitm`, `mitm` – how encryption is requested |
+| `security_timeout` | `45s` | Time for encryption/pairing, including code entry |
+| `setup_step_timeout` | `6s` | Time per GATT step during the Terminal I/O setup |
+| `name_prefix` | `Zero` | Start of the name used to recognize the bike in learn mode (case-insensitive) |
+| `bike_mac` | – | Fixed address; learn mode is then not needed |
+| `learn_timeout` | `5min` | Duration of learn mode |
+| `mask_sensitive` | `true` | Never log/publish the passcode field of the status packet (bytes 58–65) |
+| `idle_release` | `0s` | > 0: disconnect when the bike has not been charging for this long (so the phone can connect again) |
+| `reconnect_holdoff` | `10min` | Waiting time after `idle_release` |
+| `gatt_dump` | `true` | Log all services/characteristics on the first connection |
+| `restore_values` | `true` | Store the last values in flash and publish them at startup |
+| `write_mtu_char` | `false` | Write char 09 (MTU); the ZeroLogs app does not do this |
+| `on_packet` | – | Automation with `type` (uint16) and `payload` (`std::vector<uint8_t>`) for every received packet |
 
-## Sensor-Plattformen
+## Sensor platforms
 
-`sensor`, `binary_sensor` und `text_sensor` mit `platform: zero_ble` und `zero_ble_id`. Die verfügbaren
-Schlüssel stehen in `zero_srf/components/zero_ble/sensor.py`, `binary_sensor.py`, `text_sensor.py`;
-eine vollständige Verwendung zeigt `zero-srf.yaml`.
+`sensor`, `binary_sensor` and `text_sensor` with `platform: zero_ble` and `zero_ble_id`. The available keys
+are listed in `zero_srf/components/zero_ble/sensor.py`, `binary_sensor.py` and `text_sensor.py`;
+`zero-srf.yaml` shows a complete usage example.
 
-## Methoden für Lambdas
+## Methods for lambdas
 
-| Aufruf | Wirkung |
+| Call | Effect |
 |---|---|
-| `id(zero).set_enabled(bool)` | Verbindung erlauben/trennen |
-| `id(zero).set_learn_mode(bool)` | Kopplungsmodus |
-| `id(zero).submit_passkey(std::string)` | Pairing-Code |
-| `id(zero).confirm_numeric_comparison(bool)` | Vergleichscode bestätigen (`true`) oder ablehnen |
-| `id(zero).request_packet(uint16_t)` | ein Lese-Paket aus der Allow-List anfordern |
-| `id(zero).probe_all()` | alle Lese-Pakete anfordern |
-| `id(zero).set_extended_polling(bool)` | Ladekonfig + Reichweite mit abfragen |
-| `id(zero).set_hex_dump(bool)` | Hex-Dump ein/aus |
-| `id(zero).reconnect()` / `remove_bond()` / `forget_bike()` | siehe ENTITIES |
-| `get_link_state()`, `is_ready()`, `has_data()`, `get_soc()`, `is_charging()`, `is_plugged_in()`, `is_learn_mode()` | Zustand abfragen |
+| `id(zero).set_enabled(bool)` | Allow/drop the connection |
+| `id(zero).set_learn_mode(bool)` | Learn mode |
+| `id(zero).submit_passkey(std::string)` | Pairing code |
+| `id(zero).confirm_numeric_comparison(bool)` | Confirm (`true`) or reject the comparison code |
+| `id(zero).request_packet(uint16_t)` | Request one read packet from the allow-list |
+| `id(zero).probe_all()` | Request all read packets |
+| `id(zero).set_extended_polling(bool)` | Also poll charge config + range |
+| `id(zero).set_hex_dump(bool)` | Hex dump on/off |
+| `id(zero).reconnect()` / `remove_bond()` / `forget_bike()` | See [ENTITIES](ENTITIES.md#controls) |
+| `get_link_state()`, `is_ready()`, `has_data()`, `get_soc()`, `is_charging()`, `is_plugged_in()`, `is_learn_mode()` | Query the state |

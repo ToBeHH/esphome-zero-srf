@@ -1,60 +1,61 @@
 # Pairing
 
-## Vorher wissen: nur ein Pairing-Slot
+🇬🇧 English · 🇩🇪 [Deutsch](PAIRING.de.md)
 
-Laut Owner's Manual kann die Zero **nur ein Gerät gleichzeitig gekoppelt** haben („To pair a different
-phone, you must first unpair the current one“). Koppelst du den ESP32, verliert das Handy die Kopplung –
-also auch Zero-App und ZeroNavBridge. Ob das Telit-Modul intern doch mehrere Bonds hält, ist nicht
-dokumentiert; ein Test klärt es (nach dem ESP-Pairing prüfen, ob sich das Handy noch verbindet).
+## Good to know first: only one pairing slot
 
-Unabhängig davon gibt es nur **eine aktive BLE-Verbindung**. Solange der ESP verbunden ist, kommt das Handy
-nicht dran. Dafür gibt es:
+The Zero can have **only one device paired at a time**. The owner's manual says so ("To pair a different
+phone, you must first unpair the current one"), and this has been confirmed on the bike. If you pair the ESP32,
+your phone loses its pairing – and with it the Zero app and ZeroNavBridge.
 
-* Schalter **„BLE-Verbindung erlaubt“**: aus = der ESP trennt und gibt das Bike frei
-* Option `idle_release` (z. B. `15min`): lädt das Bike nicht, trennt der ESP nach dieser Zeit und wartet
-  `reconnect_holdoff`, bevor er es erneut versucht
-* Beim Wegfahren reißt die Verbindung ohnehin ab
+Independently of that, there is only **one active BLE connection**. While the ESP is connected, the phone cannot
+get through. For this there are:
 
-## Ablauf
+* the **"BLE connection allowed"** switch: off = the ESP disconnects and frees the bike
+* the `idle_release` option (e.g. `15min`): if the bike is not charging, the ESP disconnects after this time
+  and waits for `reconnect_holdoff` before trying again
+* when you ride off, the connection drops anyway
 
-Handy mit Home Assistant dabei haben, Gerät *Zero SRF* öffnen.
+## Procedure
 
-1. **„Kopplungsmodus (Bike suchen)“** einschalten. Die LED blinkt langsam cyan.
-   (Mit fester `bike_mac` kann dieser Schritt entfallen.)
-2. Am Bike: Zündung an, Seitenständer raus → **MODE** 1 s halten → *Preferences* → rechts bis
-   *Bluetooth* → **Pairing: Yes**. Das Dash zeigt den Bluetooth-Namen `ZERO_xxxxx`.
-3. Der ESP findet das Bike (Name beginnt mit `name_prefix`, Standard `ZERO_`), speichert die Adresse und
-   verbindet sich. Die LED pulsiert blau.
-4. Das Dash zeigt einen **6-stelligen Code**. Die LED blinkt lila, **„Pairing wartet auf Code“** ist an.
-   Den Code innerhalb von **~30 s** in das Textfeld **„Pairing-Code“** eintippen und bestätigen.
-5. Im Sensor **„Letztes Ereignis“** erscheinen nacheinander *Link verschlüsselt* → *Terminal I/O bereit* →
-   *Protokollversion* → *Bike: …*. Die LED leuchtet grün (pulsierend, wenn geladen wird).
+Have your phone with Home Assistant at hand and open the *Zero SRF* device.
 
-Danach verbindet sich der ESP automatisch, sobald das Bike in Reichweite ist und Bluetooth aktiv ist.
+1. Turn on **"Learn mode (search for bike)"**. The LED blinks slowly in cyan.
+   (With a fixed `bike_mac` you can skip this step.)
+2. On the bike: ignition on, side stand down → hold **MODE** for 1 s → *Preferences* → go right to
+   *Bluetooth* → **Pairing: Yes**. The dash shows the Bluetooth name `ZERO_xxxxx`.
+3. The ESP finds the bike (the name starts with `name_prefix`, set to `ZERO_` in `zero-srf.yaml`), stores the
+   address and connects. The LED pulses blue.
+4. The dash shows a **6-digit code**. The LED blinks purple and **"Pairing waiting for code"** is on.
+   Type the code into the **"Pairing code"** text field within **~30 s** and confirm.
+5. The **"Last event"** sensor shows *Link encrypted* → *Terminal I/O ready* → *Protocol version* →
+   *Bike: …* one after another. The LED lights up green (pulsing while charging).
 
-### Variante Vergleichscode
+From then on, the ESP connects automatically as soon as the bike is in range and its Bluetooth is active.
 
-Zeigt das Bike stattdessen einen Code zum **Bestätigen** (Numeric Comparison), erscheint er im Log und in
-„Letztes Ereignis“. Stimmt er mit dem Dash überein: Button **„Pairing bestätigen (Vergleichscode)“**.
+### Variant: comparison code
 
-### Code schon vorher eingeben
+If the bike instead shows a code to be **confirmed** (numeric comparison), it appears in the log and in
+"Last event". If it matches the dash: press the **"Confirm pairing (comparison code)"** button.
 
-Der Code kann auch eingetippt werden, bevor der ESP danach fragt (er wird 3 min vorgehalten).
+### Entering the code in advance
 
-## Fehlversuche
+The code can also be typed in before the ESP asks for it (it is kept for 3 min).
 
-Ein fehlgeschlagenes Pairing sperrt neue Versuche für 1 → 2 → 4 → 8 → 16 min, damit das Bike nicht mit
-Anfragen geflutet wird. **„Neu verbinden“** hebt die Sperre sofort auf.
+## Failed attempts
 
-| Symptom | Lösung |
+A failed pairing blocks new attempts for 1 → 2 → 4 → 8 → 16 min so that the bike is not flooded with requests.
+**"Reconnect"** lifts the block immediately.
+
+| Symptom | Solution |
 |---|---|
-| Auth-Fehler `0x06` / *ENC_FAIL* nach vorher funktionierender Verbindung | Das Bike hat den Bond vergessen (z. B. weil das Handy neu gekoppelt wurde). **„Bond löschen“**, dann neu koppeln |
-| Pairing scheitert sofort mit MITM | `security_level: no_mitm` testen (siehe CONFIGURATION) |
-| ESP findet das Bike nicht | Pairing am Dash aktiv? Name im Log unter Advertisements? „Bike RSSI“ prüfen |
-| Anderes Bike gekoppelt | **„Bike vergessen“** löscht Adresse und Bond, danach Kopplungsmodus |
+| Auth error `0x06` / *ENC_FAIL* after a previously working connection | The bike has forgotten the bond (e.g. because the phone was paired again). **"Delete bond"**, then pair again |
+| Pairing fails immediately with MITM | Try `security_level: no_mitm` (see [CONFIGURATION](CONFIGURATION.md)) |
+| ESP does not find the bike | Is pairing active on the dash? Is the name in the log under advertisements? Check "Bike RSSI" |
+| A different bike is paired | **"Forget bike"** deletes the address and bond, then use learn mode |
 
-## Code per Push eingeben (optional)
+## Entering the code via push notification (optional)
 
-Mit der Companion-App kann HA nach dem Code fragen; Vorlage:
+With the Companion app, HA can ask for the code; template:
 [`examples/home-assistant/pairing-code-automation.yaml`](../examples/home-assistant/pairing-code-automation.yaml).
-Entity-IDs und `notify`-Dienst anpassen.
+Adjust the entity IDs and the `notify` service.

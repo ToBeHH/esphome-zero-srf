@@ -107,83 +107,83 @@ const char *ZeroBLE::packet_name_(uint16_t type) {
     case PKT_FEATURE_CONFIG:
       return "FeatureConfig";
     default:
-      return "Unbekannt";
+      return "Unknown";
   }
 }
 
 const char *ZeroBLE::smp_reason_str_(int reason) {
   switch (reason) {
     case ESP_AUTH_SMP_PASSKEY_FAIL:
-      return "Passkey-Eingabe fehlgeschlagen/falsch";
+      return "Passkey entry failed/wrong";
     case ESP_AUTH_SMP_OOB_FAIL:
-      return "OOB nicht verfuegbar";
+      return "OOB not available";
     case ESP_AUTH_SMP_PAIR_AUTH_FAIL:
-      return "Authentifizierungsanforderungen nicht erfuellbar (security_level pruefen)";
+      return "Authentication requirements cannot be met (check security_level)";
     case ESP_AUTH_SMP_CONFIRM_VALUE_FAIL:
-      return "Confirm-Wert falsch (falscher Code?)";
+      return "Confirm value mismatch (wrong code?)";
     case ESP_AUTH_SMP_PAIR_NOT_SUPPORT:
-      return "Pairing nicht unterstuetzt (Bike nicht im Pairing-Modus?)";
+      return "Pairing not supported (bike not in pairing mode?)";
     case ESP_AUTH_SMP_ENC_KEY_SIZE:
-      return "Schluessellaenge zu kurz";
+      return "Encryption key size too short";
     case ESP_AUTH_SMP_INVALID_CMD:
-      return "Ungueltiges SMP-Kommando";
+      return "Invalid SMP command";
     case ESP_AUTH_SMP_UNKNOWN_ERR:
-      return "Unbekannter Fehler";
+      return "Unknown error";
     case ESP_AUTH_SMP_REPEATED_ATTEMPT:
-      return "Zu viele Versuche - kurz warten";
+      return "Too many attempts - wait a moment";
     case ESP_AUTH_SMP_INVALID_PARAMETERS:
-      return "Ungueltige Parameter";
+      return "Invalid parameters";
     case ESP_AUTH_SMP_DHKEY_CHK_FAIL:
-      return "DHKey-Check fehlgeschlagen";
+      return "DHKey check failed";
     case ESP_AUTH_SMP_NUM_COMP_FAIL:
-      return "Numeric Comparison abgelehnt";
+      return "Numeric comparison rejected";
     case ESP_AUTH_SMP_INTERNAL_ERR:
-      return "Interner Fehler";
+      return "Internal error";
     case ESP_AUTH_SMP_UNKNOWN_IO:
-      return "Unbekannte IO-Capability";
+      return "Unknown IO capability";
     case ESP_AUTH_SMP_INIT_FAIL:
-      return "Pairing-Start fehlgeschlagen";
+      return "Failed to start pairing";
     case ESP_AUTH_SMP_CONFIRM_FAIL:
-      return "Confirm fehlgeschlagen";
+      return "Confirm failed";
     case ESP_AUTH_SMP_BUSY:
-      return "Security-Anfrage laeuft bereits";
+      return "Security request already in progress";
     case ESP_AUTH_SMP_ENC_FAIL:
-      return "Verschluesselung fehlgeschlagen (Bond auf Bike geloescht? -> 'Bond loeschen' + neu koppeln)";
+      return "Encryption failed (bond deleted on bike? -> 'Delete bond' + pair again)";
     case ESP_AUTH_SMP_RSP_TIMEOUT:
-      return "SMP-Timeout (Code nicht rechtzeitig eingegeben?)";
+      return "SMP timeout (code not entered in time?)";
     case ESP_AUTH_SMP_CONN_TOUT:
-      return "Verbindungs-Timeout waehrend Pairing";
+      return "Connection timeout during pairing";
     case 0x05:
-      return "HCI: Authentifizierung fehlgeschlagen";
+      return "HCI: authentication failed";
     case 0x06:
-      return "HCI: Schluessel fehlt (Bond auf Bike geloescht? -> 'Bond loeschen' + neu koppeln)";
+      return "HCI: key missing (bond deleted on bike? -> 'Delete bond' + pair again)";
     default:
-      return "siehe ESP-IDF esp_gap_ble_api.h";
+      return "see ESP-IDF esp_gap_ble_api.h";
   }
 }
 
 const char *ZeroBLE::get_link_state_str() const {
   switch (this->link_state_) {
     case LinkState::DISABLED:
-      return "Deaktiviert";
+      return "Disabled";
     case LinkState::NO_BIKE:
-      return "Kein Bike gekoppelt";
+      return "No bike paired";
     case LinkState::SEARCHING:
-      return "Suche Bike";
+      return "Searching for bike";
     case LinkState::CONNECTING:
-      return "Verbinde";
+      return "Connecting";
     case LinkState::DISCOVERING:
-      return "GATT-Discovery";
+      return "GATT discovery";
     case LinkState::SECURING:
-      return "Verschluesselung/Pairing";
+      return "Encrypting/pairing";
     case LinkState::WAIT_PASSKEY:
-      return "Warte auf Pairing-Code";
+      return "Waiting for pairing code";
     case LinkState::SUBSCRIBING:
-      return "Terminal-I/O-Setup";
+      return "Terminal I/O setup";
     case LinkState::READY:
-      return "Verbunden";
+      return "Connected";
     case LinkState::ERROR:
-      return "Fehler";
+      return "Error";
   }
   return "?";
 }
@@ -203,16 +203,16 @@ void ZeroBLE::setup() {
   uint64_t stored = 0;
   if (this->fixed_address_ != 0) {
     this->set_bike_address_(this->fixed_address_, false);
-    this->event_("Feste Bike-Adresse aus YAML");
+    this->event_("Fixed bike address from YAML");
   } else if (this->address_pref_.load(&stored) && stored != 0) {
     this->set_bike_address_(stored, false);
-    this->event_("Bike-Adresse aus Flash geladen");
+    this->event_("Bike address loaded from flash");
   } else if (this->parent()->get_address() != 0) {
     this->set_bike_address_(this->parent()->get_address(), false);
-    this->event_("Bike-Adresse aus ble_client mac_address");
+    this->event_("Bike address taken from ble_client mac_address");
   } else {
     this->set_link_state_(LinkState::NO_BIKE);
-    this->event_("Noch kein Bike bekannt - Lernmodus einschalten und Bike in Pairing-Modus versetzen");
+    this->event_("No bike known yet - enable learn mode and put the bike into pairing mode");
   }
   PUBLISH_STATE(this->connected_binary_sensor_, false);
   PUBLISH_STATE(this->passkey_pending_binary_sensor_, false);
@@ -228,13 +228,13 @@ void ZeroBLE::setup() {
 void ZeroBLE::restore_values_from_flash_() {
   PersistedValues v{};
   if (!this->values_pref_.load(&v) || v.magic != PERSIST_MAGIC) {
-    ESP_LOGD(TAG, "Keine gespeicherten Werte im Flash");
+    ESP_LOGD(TAG, "No stored values in flash");
     return;
   }
   v.vin[sizeof(v.vin) - 1] = '\0';
   v.model[sizeof(v.model) - 1] = '\0';
   this->persisted_ = v;
-  ESP_LOGI(TAG, "Letzte Werte aus Flash: SoC %.0f %%, Odometer %.1f km, Ladeziel %.0f %%, VIN %s", v.soc,
+  ESP_LOGI(TAG, "Last values from flash: SoC %.0f %%, odometer %.1f km, charge target %.0f %%, VIN %s", v.soc,
            v.odometer_km, v.charge_target, v.vin);
   if (!std::isnan(v.soc)) {
     this->soc_ = v.soc;
@@ -266,7 +266,7 @@ void ZeroBLE::persist_tick_() {
   this->last_persist_ms_ = now;
   this->persist_dirty_ = false;
   this->values_pref_.save(&this->persisted_);
-  ESP_LOGD(TAG, "Letzte Werte im Flash vorgemerkt");
+  ESP_LOGD(TAG, "Last values queued for writing to flash");
 }
 
 void ZeroBLE::dump_config() {
@@ -307,7 +307,7 @@ void ZeroBLE::event_(const char *fmt, ...) {
   va_start(args, fmt);
   vsnprintf(buf, sizeof(buf), fmt, args);
   va_end(args);
-  ESP_LOGI(TAG, "Ereignis: %s", buf);
+  ESP_LOGI(TAG, "Event: %s", buf);
   PUBLISH_STATE(this->last_event_text_sensor_, buf);
 }
 
@@ -341,10 +341,10 @@ void ZeroBLE::set_enabled(bool enabled) {
   this->parent()->set_enabled(enabled);
   if (!enabled) {
     this->set_link_state_(LinkState::DISABLED);
-    this->event_("BLE-Verbindung deaktiviert (Bike frei fuer Handy/App)");
+    this->event_("BLE connection disabled (bike is free for phone/app)");
   } else {
     this->set_link_state_(this->bike_address_ ? LinkState::SEARCHING : LinkState::NO_BIKE);
-    this->event_("BLE-Verbindung aktiviert");
+    this->event_("BLE connection enabled");
   }
 }
 
@@ -353,9 +353,9 @@ void ZeroBLE::set_learn_mode(bool on) {
   this->learn_started_ms_ = millis();
   if (on) {
     this->security_failures_ = 0;
-    this->event_("Lernmodus AN: Bike einschalten, Pairing am Dash starten (Menue > Bluetooth > Pairing: Yes)");
+    this->event_("Learn mode ON: switch on the bike, start pairing on the dash (menu > Bluetooth > Pairing: Yes)");
   } else {
-    this->event_("Lernmodus AUS");
+    this->event_("Learn mode OFF");
   }
 }
 
@@ -368,60 +368,60 @@ void ZeroBLE::submit_passkey(const std::string &code) {
   if (digits.empty())
     return;
   if (digits.size() != 6) {
-    this->event_("Pairing-Code muss 6 Ziffern haben (erhalten: %u)", (unsigned) digits.size());
+    this->event_("Pairing code must have 6 digits (got: %u)", (unsigned) digits.size());
     return;
   }
   const uint32_t passkey = strtoul(digits.c_str(), nullptr, 10);
   if (this->link_state_ == LinkState::WAIT_PASSKEY) {
     esp_err_t err = esp_ble_passkey_reply(this->parent()->get_remote_bda(), true, passkey);
-    this->event_("Pairing-Code an Bike gesendet (err=%d) - warte auf Bestaetigung", err);
+    this->event_("Pairing code sent to bike (err=%d) - waiting for confirmation", err);
     this->set_link_state_(LinkState::SECURING);
     this->pre_passkey_.clear();
   } else {
     this->pre_passkey_ = digits;
     this->pre_passkey_ms_ = millis();
-    this->event_("Pairing-Code gemerkt - wird bei der naechsten Code-Anfrage (3 min) automatisch gesendet");
+    this->event_("Pairing code stored - sent automatically if the bike asks for a code within 3 min");
   }
 }
 
 void ZeroBLE::confirm_numeric_comparison(bool accept) {
   if (!this->nc_pending_) {
-    this->event_("Keine Numeric-Comparison-Anfrage offen");
+    this->event_("No numeric comparison request pending");
     return;
   }
   this->nc_pending_ = false;
   esp_ble_confirm_reply(this->parent()->get_remote_bda(), accept);
-  this->event_("Numeric Comparison %s", accept ? "bestaetigt" : "abgelehnt");
+  this->event_("Numeric comparison %s", accept ? "confirmed" : "rejected");
 }
 
 bool ZeroBLE::request_packet(uint16_t type) {
   if (!is_allowed_read(type)) {
-    this->event_("Typ %u ist nicht als Lese-Paket freigegeben - wird NICHT gesendet", type);
+    this->event_("Type %u is not an allowed read packet - NOT sending it", type);
     return false;
   }
   if (this->link_state_ != LinkState::READY) {
-    this->event_("Nicht verbunden - Anfrage Typ %u verworfen", type);
+    this->event_("Not connected - request for type %u dropped", type);
     return false;
   }
   this->manual_queue_.push_back(type);
-  ESP_LOGI(TAG, "Manuelle Anfrage Typ %u (%s) eingereiht", type, packet_name_(type));
+  ESP_LOGI(TAG, "Manual request for type %u (%s) queued", type, packet_name_(type));
   return true;
 }
 
 void ZeroBLE::probe_all() {
   if (this->link_state_ != LinkState::READY) {
-    this->event_("Probe nicht moeglich - nicht verbunden");
+    this->event_("Probe not possible - not connected");
     return;
   }
   for (auto t : ALLOWED_READS)
     this->manual_queue_.push_back(t);
-  this->event_("Probe: %u Lese-Pakete eingereiht (Antworten im Log / HA-Event)",
+  this->event_("Probe: %u read packets queued (responses in log / HA event)",
                (unsigned) (sizeof(ALLOWED_READS) / sizeof(ALLOWED_READS[0])));
 }
 
 void ZeroBLE::remove_bond() {
   if (this->bike_address_ == 0) {
-    this->event_("Kein Bike bekannt - kein Bond zu loeschen");
+    this->event_("No bike known - no bond to delete");
     return;
   }
   esp_bd_addr_t bda;
@@ -432,7 +432,7 @@ void ZeroBLE::remove_bond() {
   this->encrypted_ = false;
   PUBLISH_STATE(this->bonded_binary_sensor_, false);
   PUBLISH_STATE(this->bond_count_sensor_, (float) esp_ble_get_bond_device_num());
-  this->event_("Bond auf dem ESP geloescht (err=%d). Fuer Neukopplung Pairing am Dash starten.", err);
+  this->event_("Bond deleted on the ESP (err=%d). To pair again, start pairing on the dash.", err);
 }
 
 void ZeroBLE::forget_bike() {
@@ -441,11 +441,11 @@ void ZeroBLE::forget_bike() {
   this->address_pref_.save(&zero);
   global_preferences->sync();
   this->set_bike_address_(0, false);
-  this->event_("Bike vergessen. Lernmodus einschalten, um neu zu koppeln.");
+  this->event_("Bike forgotten. Enable learn mode to pair again.");
 }
 
 void ZeroBLE::reconnect() {
-  this->event_("Neuverbindung angefordert");
+  this->event_("Reconnect requested");
   this->holdoff_until_ms_ = 0;
   this->security_failures_ = 0;
   if (this->parent()->connected() || this->link_state_ != LinkState::SEARCHING) {
@@ -483,14 +483,14 @@ bool ZeroBLE::parse_device(const espbt::ESPBTDevice &device) {
     this->last_adv_log_ms_ = now;
     ESP_LOGD(TAG, "Advertisement %s name='%s' rssi=%d addr_type=%u svc_FEFB=%s telit_oui=%s%s", abuf,
              name.empty() ? "" : std::string(name.c_str(), name.size()).c_str(), device.get_rssi(),
-             (unsigned) device.get_address_type(), YESNO(svc), YESNO(oui_telit), is_bike ? " [gekoppeltes Bike]" : "");
+             (unsigned) device.get_address_type(), YESNO(svc), YESNO(oui_telit), is_bike ? " [paired bike]" : "");
   }
 
   if (is_bike) {
     if (this->learn_mode_) {
       this->learn_mode_ = false;
       this->security_failures_ = 0;
-      this->event_("Lernmodus: Bike %s ist bereits bekannt - verbinde (fuer Neukopplung erst 'Bond loeschen')",
+      this->event_("Learn mode: bike %s is already known - connecting (to pair again, 'Delete bond' first)",
                    abuf);
       if (this->holdoff_until_ms_ != 0 && this->enabled_) {
         this->holdoff_until_ms_ = 0;
@@ -506,7 +506,7 @@ bool ZeroBLE::parse_device(const espbt::ESPBTDevice &device) {
 
   if (this->learn_mode_ && (svc || name_match)) {
     this->learn_mode_ = false;
-    this->event_("Bike gefunden: %s '%s' (RSSI %d) - Adresse gespeichert, verbinde...", abuf,
+    this->event_("Bike found: %s '%s' (RSSI %d) - address saved, connecting...", abuf,
                  name.empty() ? "?" : std::string(name.c_str(), name.size()).c_str(), device.get_rssi());
     if (this->parent()->connected())
       this->parent()->disconnect();
@@ -551,13 +551,13 @@ void ZeroBLE::on_connected_() {
   this->connected_since_ms_ = millis();
   PUBLISH_STATE(this->connection_count_sensor_, (float) this->connections_);
   this->set_link_state_(LinkState::DISCOVERING);
-  this->event_("GATT verbunden (#%" PRIu32 "), suche Dienste...", this->connections_);
+  this->event_("GATT connected (#%" PRIu32 "), discovering services...", this->connections_);
 }
 
 void ZeroBLE::dump_gatt_() {
   const auto gattc_if = (esp_gatt_if_t) this->parent()->get_gattc_if();
   const uint16_t conn_id = this->parent()->get_conn_id();
-  ESP_LOGI(TAG, "---- GATT-Dump %s ----", this->parent()->address_str());
+  ESP_LOGI(TAG, "---- GATT dump %s ----", this->parent()->address_str());
   for (uint16_t offset = 0; offset < 32; offset++) {
     esp_gattc_service_elem_t svc;
     uint16_t count = 1;
@@ -581,7 +581,7 @@ void ZeroBLE::dump_gatt_() {
                (p & ESP_GATT_CHAR_PROP_BIT_INDICATE) ? "I " : "", (p & ESP_GATT_CHAR_PROP_BIT_AUTH) ? "Auth " : "");
     }
   }
-  ESP_LOGI(TAG, "---- Ende GATT-Dump ----");
+  ESP_LOGI(TAG, "---- End of GATT dump ----");
 }
 
 void ZeroBLE::on_services_discovered_() {
@@ -593,7 +593,7 @@ void ZeroBLE::on_services_discovered_() {
   auto find = [this, &svc](const char *uuid, const char *label) -> uint16_t {
     auto *chr = this->parent()->get_characteristic(svc, espbt::ESPBTUUID::from_raw(uuid));
     if (chr == nullptr) {
-      ESP_LOGW(TAG, "Characteristic %s (%s) nicht gefunden", label, uuid);
+      ESP_LOGW(TAG, "Characteristic %s (%s) not found", label, uuid);
       return 0;
     }
     ESP_LOGD(TAG, "Characteristic %s -> handle 0x%04X props 0x%02X", label, chr->handle, chr->properties);
@@ -610,10 +610,10 @@ void ZeroBLE::on_services_discovered_() {
     if (!this->first_gatt_dump_done_ || !this->gatt_dump_)
       this->dump_gatt_();
     this->first_gatt_dump_done_ = true;
-    this->event_("Terminal-I/O-Service 0xFEFB unvollstaendig - GATT-Dump im Log pruefen");
+    this->event_("Terminal I/O service 0xFEFB incomplete - check the GATT dump in the log");
     this->set_link_state_(LinkState::ERROR);
     this->node_state = espbt::ClientState::ESTABLISHED;
-    this->block_for_(SECURITY_FAIL_HOLDOFF_MS, "wegen fehlendem Service");
+    this->block_for_(SECURITY_FAIL_HOLDOFF_MS, "due to a missing service");
     return;
   }
   this->start_security_();
@@ -621,12 +621,12 @@ void ZeroBLE::on_services_discovered_() {
 
 void ZeroBLE::start_security_() {
   if (this->security_action_ == 0) {
-    ESP_LOGW(TAG, "security_level=none: ueberspringe Verschluesselung (nur zum Testen)");
+    ESP_LOGW(TAG, "security_level=none: skipping encryption (for testing only)");
     this->start_tio_setup_();
     return;
   }
   if (this->encrypted_) {
-    ESP_LOGD(TAG, "Link bereits verschluesselt");
+    ESP_LOGD(TAG, "Link already encrypted");
     this->start_tio_setup_();
     return;
   }
@@ -635,7 +635,7 @@ void ZeroBLE::start_security_() {
   this->security_started_ms_ = millis();
   esp_err_t err =
       esp_ble_set_encryption(this->parent()->get_remote_bda(), static_cast<esp_ble_sec_act_t>(this->security_action_));
-  ESP_LOGI(TAG, "esp_ble_set_encryption(action=%u) -> %d (bei bestehendem Bond ohne Code, sonst Pairing)",
+  ESP_LOGI(TAG, "esp_ble_set_encryption(action=%u) -> %d (no code needed with an existing bond, else pairing)",
            this->security_action_, err);
 }
 
@@ -651,20 +651,20 @@ void ZeroBLE::on_security_done_(bool ok, int reason) {
       this->start_tio_setup_();
     return;
   }
-  this->event_("Verschluesselung/Pairing fehlgeschlagen: 0x%02X %s", reason, smp_reason_str_(reason));
+  this->event_("Encryption/pairing failed: 0x%02X %s", reason, smp_reason_str_(reason));
   this->set_link_state_(LinkState::ERROR);
-  // do not hammer the bike with pairing attempts: 1, 2, 4, 8, 16, 30 min
+  // do not hammer the bike with pairing attempts: wait 1, 2, 4, 8, then at most 16 min
   if (this->security_failures_ < 255)
     this->security_failures_++;
   uint32_t backoff = SECURITY_FAIL_HOLDOFF_MS << std::min<uint8_t>(this->security_failures_ - 1, 4);
   backoff = std::min<uint32_t>(backoff, 30u * 60u * 1000u);
-  this->block_for_(backoff, "nach Pairing-Fehler");
+  this->block_for_(backoff, "after a pairing failure");
 }
 
 void ZeroBLE::block_for_(uint32_t ms, const char *why) {
   this->holdoff_until_ms_ = millis() + ms;
   this->parent()->set_enabled(false);
-  ESP_LOGI(TAG, "Verbindung %s fuer %" PRIu32 " s gesperrt ('Neu verbinden' hebt die Sperre auf)", why, ms / 1000);
+  ESP_LOGI(TAG, "Connection blocked %s for %" PRIu32 " s ('Reconnect' lifts the block)", why, ms / 1000);
 }
 
 void ZeroBLE::check_bond_identity_() {
@@ -691,7 +691,7 @@ void ZeroBLE::check_bond_identity_() {
   if (!found && count == 1 && only != 0 && only != this->bike_address_) {
     char buf[20];
     addr_to_str(only, buf, sizeof(buf));
-    this->event_("Bike nutzt Identitaetsadresse %s - uebernommen", buf);
+    this->event_("Bike uses identity address %s - adopted", buf);
     this->set_bike_address_(only, true);
   }
 }
@@ -720,7 +720,7 @@ void ZeroBLE::on_tio_ready_() {
   this->set_link_state_(LinkState::READY);
   // all handles are stored, the parent may release its GATT cache now
   this->node_state = espbt::ClientState::ESTABLISHED;
-  this->event_("Terminal I/O bereit (ATT-MTU %u, Chunk %u, Credits lokal %d / remote %" PRIu32 ")", this->att_mtu_,
+  this->event_("Terminal I/O ready (ATT MTU %u, chunk %u, credits local %d / remote %" PRIu32 ")", this->att_mtu_,
                this->tx_chunk_, (int) this->local_credits_, this->remote_credits_);
   this->status_received_ = false;
   this->last_poll_ms_ = 0;
@@ -766,15 +766,15 @@ void ZeroBLE::pump_ops_() {
       break;
   }
   if (err != ESP_OK) {
-    ESP_LOGW(TAG, "GATT-Op '%s' (handle 0x%04X) konnte nicht gestartet werden: %d - neuer Versuch", op.label,
+    ESP_LOGW(TAG, "GATT op '%s' (handle 0x%04X) could not be started: %d - retrying", op.label,
              op.handle, err);
     this->next_op_allowed_ms_ = now + 200;
     return;
   }
   if (op.kind != OpKind::WRITE_NO_RSP) {
-    ESP_LOGD(TAG, "GATT-Op gestartet: %s (handle 0x%04X, %u Bytes)", op.label, op.handle, (unsigned) op.data.size());
+    ESP_LOGD(TAG, "GATT op started: %s (handle 0x%04X, %u bytes)", op.label, op.handle, (unsigned) op.data.size());
   } else {
-    ESP_LOGV(TAG, "TX-Chunk %u Bytes, Remote-Credits uebrig %" PRIu32, (unsigned) op.data.size(),
+    ESP_LOGV(TAG, "TX chunk %u bytes, remote credits left %" PRIu32, (unsigned) op.data.size(),
              this->remote_credits_);
   }
   this->op_in_flight_ = true;
@@ -790,10 +790,10 @@ void ZeroBLE::op_done_(const char *what, int status) {
   if (status != ESP_GATT_OK) {
     const bool sec = status == ESP_GATT_INSUF_AUTHENTICATION || status == ESP_GATT_INSUF_ENCRYPTION ||
                      status == ESP_GATT_INSUF_AUTHORIZATION;
-    this->event_("%s '%s' fehlgeschlagen: status 0x%02X%s", what, op.label, status,
-                 sec ? " (Bike verlangt Verschluesselung/Pairing!)" : "");
+    this->event_("%s '%s' failed: status 0x%02X%s", what, op.label, status,
+                 sec ? " (bike requires encryption/pairing!)" : "");
   } else if (op.kind != OpKind::WRITE_NO_RSP) {
-    ESP_LOGD(TAG, "GATT-Op fertig: %s", op.label);
+    ESP_LOGD(TAG, "GATT op done: %s", op.label);
   }
   if (op.kind == OpKind::WRITE_NO_RSP) {
     this->next_op_allowed_ms_ = millis() + this->chunk_delay_ms_;
@@ -830,10 +830,10 @@ void ZeroBLE::send_request_(uint16_t type) {
   auto frame = proto::build_frame(type, nullptr, 0);
   if (this->hex_dump_)
     this->log_hex_("TX", frame.data(), frame.size(), false);
-  ESP_LOGD(TAG, ">> Anfrage Typ %u (%s), %u Bytes, Remote-Credits %" PRIu32, type, packet_name_(type),
+  ESP_LOGD(TAG, ">> Request type %u (%s), %u bytes, remote credits %" PRIu32, type, packet_name_(type),
            (unsigned) frame.size(), this->remote_credits_);
   if (this->remote_credits_ == 0)
-    ESP_LOGD(TAG, "   (warte auf Credits vom Bike)");
+    ESP_LOGD(TAG, "   (waiting for credits from the bike)");
   this->tx_buf_.insert(this->tx_buf_.end(), frame.begin(), frame.end());
   this->inflight_type_ = type;
   this->inflight_since_ms_ = millis();
@@ -853,7 +853,7 @@ void ZeroBLE::grant_credits_if_needed_() {
   const int32_t grant = this->initial_credits_ - this->local_credits_;
   if (grant <= 0)
     return;
-  ESP_LOGD(TAG, "Gewaehre dem Bike %d Credits (lokal uebrig %d)", (int) grant, (int) this->local_credits_);
+  ESP_LOGD(TAG, "Granting the bike %d credits (local left %d)", (int) grant, (int) this->local_credits_);
   this->local_credits_ += grant;
   this->queue_op_(OpKind::WRITE_RSP, this->h_credits_rx_, {(uint8_t) grant}, "grant credits (03)", true);
   this->pump_ops_();
@@ -865,9 +865,9 @@ void ZeroBLE::grant_credits_if_needed_() {
 void ZeroBLE::on_rx_data_(const uint8_t *data, uint16_t len) {
   this->local_credits_--;
   if (this->local_credits_ < 0) {
-    ESP_LOGW(TAG, "Bike hat ohne Credits gesendet (lokal %d)", (int) this->local_credits_);
+    ESP_LOGW(TAG, "Bike sent data without credits (local %d)", (int) this->local_credits_);
   }
-  ESP_LOGV(TAG, "RX-Notify %u Bytes", len);
+  ESP_LOGV(TAG, "RX notify %u bytes", len);
   this->rx_last_ms_ = millis();
   this->parser_.feed(data, len);
   this->grant_credits_if_needed_();
@@ -877,30 +877,30 @@ void ZeroBLE::on_parse_issue_(proto::ParseIssue issue, const uint8_t *data, size
   switch (issue) {
     case proto::ParseIssue::RESYNC:
       this->resyncs_++;
-      ESP_LOGW(TAG, "Resync: verwerfe %u Bytes vor Start-Marker", (unsigned) len);
+      ESP_LOGW(TAG, "Resync: dropping %u bytes before the start marker", (unsigned) len);
       if (this->hex_dump_)
-        this->log_hex_("Verworfen", data, len, false);
+        this->log_hex_("Dropped", data, len, false);
       break;
     case proto::ParseIssue::BAD_LENGTH:
       this->resyncs_++;
-      ESP_LOGW(TAG, "Unplausible Blockzahl %" PRIu32 " - Resync", a);
+      ESP_LOGW(TAG, "Implausible block count %" PRIu32 " - resync", a);
       break;
     case proto::ParseIssue::CRC_ERROR: {
       this->crc_errors_++;
-      ESP_LOGW(TAG, "CRC-Fehler: berechnet %08" PRIX32 ", empfangen %08" PRIX32, a, b);
+      ESP_LOGW(TAG, "CRC error: calculated %08" PRIX32 ", received %08" PRIX32, a, b);
       // diagnose Gen2-style layout (end marker before CRC)
       if (len >= 8 && memcmp(data + len - 8, proto::MAGIC_END, 4) == 0) {
-        ESP_LOGW(TAG, "  Hinweis: Ende-Marker steht VOR dem CRC (Gen2-Layout?)");
+        ESP_LOGW(TAG, "  Note: end marker comes BEFORE the CRC (Gen2 layout?)");
       }
-      this->log_hex_("CRC-Fehler-Frame", data, len, false);
+      this->log_hex_("CRC-error frame", data, len, false);
       break;
     }
     case proto::ParseIssue::MISSING_END:
-      ESP_LOGW(TAG, "Ende-Marker fehlt, CRC aber korrekt - Frame akzeptiert");
+      ESP_LOGW(TAG, "End marker missing but CRC is correct - frame accepted");
       break;
     case proto::ParseIssue::OVERFLOW_DROP:
       this->resyncs_++;
-      ESP_LOGW(TAG, "RX-Puffer uebergelaufen, %u Bytes verworfen", (unsigned) len);
+      ESP_LOGW(TAG, "RX buffer overflow, %u bytes dropped", (unsigned) len);
       break;
   }
 }
@@ -948,7 +948,7 @@ void ZeroBLE::handle_packet_(uint16_t type, uint16_t counter, const uint8_t *pay
   this->last_packet_ms_ = now;
   this->count_packet_type_(type);
   const bool mask = this->mask_sensitive_ && type == PKT_STATUS;
-  ESP_LOGD(TAG, "<< Paket Typ %u (%s), Zaehler %u, Payload %u Bytes", type, packet_name_(type), counter,
+  ESP_LOGD(TAG, "<< Packet type %u (%s), counter %u, payload %u bytes", type, packet_name_(type), counter,
            (unsigned) len);
   if (this->hex_dump_ ||
       (type != PKT_STATUS && type != PKT_LIVE_DATA && type != PKT_ACK && type != PKT_PROTOCOL_VERSION))
@@ -986,18 +986,18 @@ void ZeroBLE::handle_packet_(uint16_t type, uint16_t counter, const uint8_t *pay
   if (type == PKT_RESEND) {
     if (this->last_request_type_ != 0 && resend_count < MAX_RESENDS) {
       resend_count++;
-      ESP_LOGW(TAG, "Bike fordert Wiederholung an -> sende Typ %u erneut (%u/%u)", this->last_request_type_,
+      ESP_LOGW(TAG, "Bike requests a resend -> sending type %u again (%u/%u)", this->last_request_type_,
                resend_count, MAX_RESENDS);
       this->send_request_(this->last_request_type_);
     } else {
-      this->event_("Bike fordert wiederholt Resend fuer Typ %u - verworfen", this->last_request_type_);
+      this->event_("Bike keeps requesting a resend for type %u - giving up", this->last_request_type_);
       this->inflight_type_ = 0;
       resend_count = 0;
     }
     return;
   }
   if (this->inflight_type_ != 0 && type != this->inflight_type_ && type != PKT_ACK) {
-    ESP_LOGD(TAG, "Antworttyp %u auf Anfrage %u (unsolicited oder abweichend)", type, this->inflight_type_);
+    ESP_LOGD(TAG, "Got response type %u to request %u (unsolicited or mismatched)", type, this->inflight_type_);
   }
   resend_count = 0;
   this->inflight_type_ = 0;
@@ -1016,10 +1016,10 @@ void ZeroBLE::handle_packet_(uint16_t type, uint16_t counter, const uint8_t *pay
       this->handle_charge_config_(payload, len);
       break;
     case PKT_ACK:
-      ESP_LOGD(TAG, "ACK vom Bike");
+      ESP_LOGD(TAG, "ACK from bike");
       break;
     default:
-      ESP_LOGI(TAG, "Typ %u (%s) nicht dekodiert - Rohdaten oben", type, packet_name_(type));
+      ESP_LOGI(TAG, "Type %u (%s) not decoded - raw data above", type, packet_name_(type));
       break;
   }
 }
@@ -1027,34 +1027,34 @@ void ZeroBLE::handle_packet_(uint16_t type, uint16_t counter, const uint8_t *pay
 void ZeroBLE::handle_protocol_version_(const uint8_t *p, size_t len) {
   proto::Version v;
   if (!proto::decode_version(p, len, v)) {
-    ESP_LOGW(TAG, "ProtocolVersion zu kurz (%u)", (unsigned) len);
+    ESP_LOGW(TAG, "ProtocolVersion too short (%u)", (unsigned) len);
     return;
   }
   char buf[48];
-  snprintf(buf, sizeof(buf), "%u.%u.%u (roh %02X %02X %02X %02X)", v.major, v.minor, v.patch, v.raw0, v.major,
+  snprintf(buf, sizeof(buf), "%u.%u.%u (raw %02X %02X %02X %02X)", v.major, v.minor, v.patch, v.raw0, v.major,
            v.minor, v.patch);
   PUBLISH_STATE(this->protocol_version_text_sensor_, buf);
-  this->event_("Protokollversion %u.%u.%u", v.major, v.minor, v.patch);
+  this->event_("Protocol version %u.%u.%u", v.major, v.minor, v.patch);
   if (v.major < 29)
-    ESP_LOGW(TAG, "Protokoll-Major %u < 29 (ZeroNavBridge verlangt >= 29) - Layouts koennen abweichen", v.major);
+    ESP_LOGW(TAG, "Protocol major %u < 29 (ZeroNavBridge requires >= 29) - layouts may differ", v.major);
 }
 
 void ZeroBLE::handle_status_(const uint8_t *p, size_t len) {
   proto::Status s;
   if (!proto::decode_status(p, len, s)) {
-    ESP_LOGW(TAG, "Status-Paket kuerzer als erwartet (%u < %u) - nicht dekodiert", (unsigned) len,
+    ESP_LOGW(TAG, "Status packet shorter than expected (%u < %u) - not decoded", (unsigned) len,
              (unsigned) proto::STATUS_MIN_LEN);
-    this->log_hex_("Status(kurz)", p, len, this->mask_sensitive_);
+    this->log_hex_("Status(short)", p, len, this->mask_sensitive_);
     return;
   }
   ESP_LOGI(TAG,
-           "Status: SoC %u %%, Stecker %s, laedt %s, bereit %s, Ladeleistung %.0f W, Restzeit %u min "
+           "Status: SoC %u %%, plugged in %s, charging %s, ready %s, charge power %.0f W, time remaining %u min "
            "[b51=%02X b52=%02X b56=%02X]",
            s.soc, YESNO(s.charger_connected), YESNO(s.charging), YESNO(s.ready), s.charge_power_w, s.charge_minutes,
            s.b51, s.b52, s.b56);
-  // Extended Range Charging (Cypher Store) liefert bis ca. 110 %
+  // Extended Range Charging (Cypher Store) reports up to about 110 %
   if (s.soc > 120) {
-    ESP_LOGW(TAG, "SoC %u unplausibel - Layout pruefen (Hex-Dump einschalten)", s.soc);
+    ESP_LOGW(TAG, "SoC %u implausible - check the packet layout (enable the hex dump)", s.soc);
   } else {
     this->soc_ = s.soc;
     PUBLISH_STATE(this->state_of_charge_sensor_, (float) s.soc);
@@ -1078,9 +1078,9 @@ void ZeroBLE::handle_status_(const uint8_t *p, size_t len) {
     this->event_("Bike: %s (VIN %s)", full_model.c_str(), s.vin.c_str());
   }
   if (s.charging && !this->charging_)
-    this->event_("Ladevorgang erkannt");
+    this->event_("Charging detected");
   if (!s.charging && this->charging_)
-    this->event_("Ladevorgang beendet/pausiert");
+    this->event_("Charging finished/paused");
   if (!s.charging && (this->charging_ || this->not_charging_since_ms_ == 0))
     this->not_charging_since_ms_ = millis();
   this->charging_ = s.charging;
@@ -1096,13 +1096,13 @@ void ZeroBLE::handle_status_(const uint8_t *p, size_t len) {
 void ZeroBLE::handle_live_data_(const uint8_t *p, size_t len) {
   proto::Live l;
   if (!proto::decode_live(p, len, l)) {
-    ESP_LOGW(TAG, "LiveData kuerzer als erwartet (%u < %u)", (unsigned) len, (unsigned) proto::LIVE_MIN_LEN);
-    this->log_hex_("LiveData(kurz)", p, len, false);
+    ESP_LOGW(TAG, "LiveData shorter than expected (%u < %u)", (unsigned) len, (unsigned) proto::LIVE_MIN_LEN);
+    this->log_hex_("LiveData(short)", p, len, false);
     return;
   }
   ESP_LOGD(TAG,
-           "LiveData: Odo %.1f km, verbraucht(roh) %" PRId32 ", Verbrauch(roh) %d, %.2f km/h, Neigung %.1f deg, "
-           "Leistung(roh) %d, Moment(roh) %" PRId32 ", Rekup(roh) %" PRId32 "/%" PRId32 ", SoC %u",
+           "LiveData: odo %.1f km, consumed(raw) %" PRId32 ", consumption(raw) %d, %.2f km/h, lean %.1f deg, "
+           "power(raw) %d, torque(raw) %" PRId32 ", regen(raw) %" PRId32 "/%" PRId32 ", SoC %u",
            l.odometer_km(), l.consumed, l.consumption, l.speed_kmh(), l.lean_deg(), l.power, l.torque, l.regen,
            l.regen_brake, l.soc);
   if (l.odo_raw != 0 && l.odo_raw != 0xFFFFFFFFu) {
@@ -1137,11 +1137,11 @@ void ZeroBLE::handle_live_data_(const uint8_t *p, size_t len) {
 void ZeroBLE::handle_charge_config_(const uint8_t *p, size_t len) {
   proto::ChargeConfig cc;
   if (!proto::decode_charge_config(p, len, cc)) {
-    ESP_LOGW(TAG, "ChargeConfig zu kurz (%u)", (unsigned) len);
+    ESP_LOGW(TAG, "ChargeConfig too short (%u)", (unsigned) len);
     return;
   }
   char buf[120];
-  snprintf(buf, sizeof(buf), "aktiv=%u lagermodus=%u ziel=%u%% ueberladen=%u wiederkehrend=%u override=%u",
+  snprintf(buf, sizeof(buf), "active=%u storage_mode=%u target=%u%% over_charge=%u recurring=%u override=%u",
            cc.active, cc.storage_mode, cc.target, cc.over_charge, cc.recurring, cc.override_);
   ESP_LOGI(TAG, "ChargeConfig: %s", buf);
   PUBLISH_STATE(this->charge_config_text_sensor_, buf);
@@ -1217,7 +1217,7 @@ void ZeroBLE::loop() {
 
   if (this->learn_mode_ && now - this->learn_started_ms_ > this->learn_timeout_ms_) {
     this->learn_mode_ = false;
-    this->event_("Lernmodus beendet (Timeout, kein Bike gefunden)");
+    this->event_("Learn mode ended (timeout, no bike found)");
   }
 
   if (this->holdoff_until_ms_ != 0 && (int32_t) (now - this->holdoff_until_ms_) >= 0) {
@@ -1226,13 +1226,13 @@ void ZeroBLE::loop() {
       this->parent()->set_enabled(true);
       if (this->link_state_ != LinkState::READY)
         this->set_link_state_(this->bike_address_ ? LinkState::SEARCHING : LinkState::NO_BIKE);
-      ESP_LOGI(TAG, "Sperrzeit vorbei - Verbindung wieder erlaubt");
+      ESP_LOGI(TAG, "Block period over - connections allowed again");
     }
   }
 
   if (this->security_pending_ && now - this->security_started_ms_ > this->security_timeout_ms_) {
     this->security_pending_ = false;
-    this->event_("Timeout bei Verschluesselung/Pairing nach %" PRIu32 " s", this->security_timeout_ms_ / 1000);
+    this->event_("Encryption/pairing timed out after %" PRIu32 " s", this->security_timeout_ms_ / 1000);
     this->on_security_done_(false, ESP_AUTH_SMP_RSP_TIMEOUT);
   }
 
@@ -1240,25 +1240,25 @@ void ZeroBLE::loop() {
                                   ? 1000
                                   : this->step_timeout_ms_;
   if (this->op_in_flight_ && now - this->op_started_ms_ > op_timeout) {
-    ESP_LOGW(TAG, "GATT-Op '%s' ohne Antwort nach %" PRIu32 " ms",
+    ESP_LOGW(TAG, "No response to GATT op '%s' after %" PRIu32 " ms",
              this->ops_.empty() ? "?" : this->ops_.front().label, op_timeout);
     this->op_done_("Timeout", -1);
   }
   this->pump_ops_();
 
   if (this->inflight_type_ != 0 && now - this->inflight_since_ms_ > this->request_timeout_ms_) {
-    ESP_LOGW(TAG, "Keine Antwort auf Typ %u (%s) nach %" PRIu32 " ms (Remote-Credits %" PRIu32 ", TX-Puffer %u)",
+    ESP_LOGW(TAG, "No response to type %u (%s) after %" PRIu32 " ms (remote credits %" PRIu32 ", TX buffer %u)",
              this->inflight_type_, packet_name_(this->inflight_type_), this->request_timeout_ms_,
              this->remote_credits_, (unsigned) this->tx_buf_.size());
     this->inflight_type_ = 0;
     if (this->remote_credits_ == 0 && !this->tx_buf_.empty()) {
-      ESP_LOGW(TAG, "Bike hat keine Sende-Credits vergeben - Anfrage verworfen");
+      ESP_LOGW(TAG, "Bike has not granted any send credits - request dropped");
       this->tx_buf_.clear();
     }
   }
 
   if (this->parser_.buffered() > 0 && now - this->rx_last_ms_ > 3000) {
-    ESP_LOGW(TAG, "Unvollstaendiger Frame (%u Bytes) verworfen", (unsigned) this->parser_.buffered());
+    ESP_LOGW(TAG, "Incomplete frame (%u bytes) dropped", (unsigned) this->parser_.buffered());
     if (this->hex_dump_)
       this->log_hex_("Fragment", this->parser_.buffer().data(), this->parser_.buffered(), false);
     this->parser_.clear();
@@ -1274,10 +1274,10 @@ void ZeroBLE::loop() {
     if (this->idle_release_ms_ > 0 && this->status_received_ && !this->charging_ && !this->plugged_in_ &&
         this->not_charging_since_ms_ != 0 && now - this->not_charging_since_ms_ > this->idle_release_ms_ &&
         now - this->connected_since_ms_ > this->idle_release_ms_) {
-      this->event_("Kein Laden seit %" PRIu32 " min - gebe BLE fuer %" PRIu32 " min frei",
+      this->event_("Not charging for %" PRIu32 " min - releasing BLE for %" PRIu32 " min",
                    this->idle_release_ms_ / 60000, this->reconnect_holdoff_ms_ / 60000);
       this->not_charging_since_ms_ = 0;
-      this->block_for_(this->reconnect_holdoff_ms_, "(Idle-Freigabe)");
+      this->block_for_(this->reconnect_holdoff_ms_, "(idle release)");
     }
   }
 
@@ -1304,7 +1304,7 @@ void ZeroBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gatt
       if (param->open.status == ESP_GATT_OK) {
         this->on_connected_();
       } else {
-        this->event_("Verbindungsaufbau fehlgeschlagen (status 0x%02X)", param->open.status);
+        this->event_("Connection attempt failed (status 0x%02X)", param->open.status);
       }
       break;
 
@@ -1312,13 +1312,13 @@ void ZeroBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gatt
       if (param->cfg_mtu.status == ESP_GATT_OK) {
         this->att_mtu_ = param->cfg_mtu.mtu;
         this->tx_chunk_ = this->att_mtu_ > 3 ? this->att_mtu_ - 3 : 20;
-        ESP_LOGD(TAG, "ATT-MTU %u -> TX-Chunk %u", this->att_mtu_, this->tx_chunk_);
+        ESP_LOGD(TAG, "ATT MTU %u -> TX chunk %u", this->att_mtu_, this->tx_chunk_);
       }
       break;
 
     case ESP_GATTC_SEARCH_CMPL_EVT:
       if (param->search_cmpl.status != ESP_GATT_OK) {
-        this->event_("Service-Discovery fehlgeschlagen (0x%02X)", param->search_cmpl.status);
+        this->event_("Service discovery failed (0x%02X)", param->search_cmpl.status);
         break;
       }
       this->on_services_discovered_();
@@ -1326,10 +1326,10 @@ void ZeroBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gatt
 
     case ESP_GATTC_REG_FOR_NOTIFY_EVT:
       if (param->reg_for_notify.status != ESP_GATT_OK) {
-        ESP_LOGW(TAG, "register_for_notify handle 0x%04X fehlgeschlagen: %d", param->reg_for_notify.handle,
+        ESP_LOGW(TAG, "register_for_notify handle 0x%04X failed: %d", param->reg_for_notify.handle,
                  param->reg_for_notify.status);
         if (this->op_in_flight_ && !this->ops_.empty() && this->ops_.front().kind == OpKind::REGISTER_NOTIFY)
-          this->op_done_("Notify-Registrierung", param->reg_for_notify.status);
+          this->op_done_("Notify registration", param->reg_for_notify.status);
       }
       // success: the parent now writes the CCCD -> completion arrives as WRITE_DESCR_EVT
       break;
@@ -1363,7 +1363,7 @@ void ZeroBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gatt
         if (n >= 1)
           c = v[0];  // Terminal I/O: one byte of credits
         this->remote_credits_ += c;
-        ESP_LOGD(TAG, "Bike gewaehrt %" PRIu32 " Sende-Credits (jetzt %" PRIu32 ")", c, this->remote_credits_);
+        ESP_LOGD(TAG, "Bike grants %" PRIu32 " send credits (now %" PRIu32 ")", c, this->remote_credits_);
         this->pump_tx_();
       } else if (h == this->h_mtu_tx_ && h != 0) {
         if (n >= 2) {
@@ -1371,10 +1371,10 @@ void ZeroBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gatt
           const uint16_t att_limit = this->att_mtu_ > 3 ? this->att_mtu_ - 3 : 20;
           if (m > 0)
             this->tx_chunk_ = std::min(m, att_limit);
-          ESP_LOGD(TAG, "Bike meldet Paketgroesse %u -> TX-Chunk %u", m, this->tx_chunk_);
+          ESP_LOGD(TAG, "Bike reports packet size %u -> TX chunk %u", m, this->tx_chunk_);
         }
       } else {
-        ESP_LOGD(TAG, "Notify von unbekanntem Handle 0x%04X (%u Bytes)", h, n);
+        ESP_LOGD(TAG, "Notify from unknown handle 0x%04X (%u bytes)", h, n);
         if (this->hex_dump_)
           this->log_hex_("Notify?", v, n, false);
       }
@@ -1382,7 +1382,7 @@ void ZeroBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gatt
     }
 
     case ESP_GATTC_DISCONNECT_EVT:
-      this->event_("Verbindung getrennt (Grund 0x%02X)", param->disconnect.reason);
+      this->event_("Disconnected (reason 0x%02X)", param->disconnect.reason);
       break;
 
     case ESP_GATTC_CLOSE_EVT: {
@@ -1409,7 +1409,7 @@ void ZeroBLE::gap_event_handler(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_par
     case ESP_GAP_BLE_SEC_REQ_EVT:
       if (!this->parent()->check_addr(param->ble_security.ble_req.bd_addr))
         return;
-      ESP_LOGI(TAG, "Bike fordert Security an (SEC_REQ) - wird akzeptiert");
+      ESP_LOGI(TAG, "Bike requests security (SEC_REQ) - accepting");
       break;
 
     case ESP_GAP_BLE_PASSKEY_REQ_EVT: {
@@ -1420,18 +1420,18 @@ void ZeroBLE::gap_event_handler(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_par
         const uint32_t pk = strtoul(this->pre_passkey_.c_str(), nullptr, 10);
         esp_ble_passkey_reply(param->ble_security.ble_req.bd_addr, true, pk);
         this->pre_passkey_.clear();
-        this->event_("Bike verlangt Code - vorab eingegebener Code gesendet");
+        this->event_("Bike asks for the code - sent the pre-entered code");
         break;
       }
       this->set_link_state_(LinkState::WAIT_PASSKEY);
-      this->event_("PAIRING: Code vom Dash jetzt in HA eingeben (Feld 'Pairing-Code', ca. 30 s Zeit)");
+      this->event_("PAIRING: enter the code from the dash in HA now (field 'Pairing code', about 30 s)");
       break;
     }
 
     case ESP_GAP_BLE_PASSKEY_NOTIF_EVT:
       if (!this->parent()->check_addr(param->ble_security.key_notif.bd_addr))
         return;
-      this->event_("ESP zeigt Passkey %06" PRIu32 " (sollte bei keyboard_only nicht vorkommen)",
+      this->event_("ESP displays passkey %06" PRIu32 " (should not happen with keyboard_only)",
                    param->ble_security.key_notif.passkey);
       break;
 
@@ -1439,7 +1439,7 @@ void ZeroBLE::gap_event_handler(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_par
       if (!this->parent()->check_addr(param->ble_security.key_notif.bd_addr))
         return;
       this->nc_pending_ = true;
-      this->event_("Numeric Comparison: %06" PRIu32 " - stimmt mit Dash ueberein? Button 'Pairing bestaetigen'",
+      this->event_("Numeric comparison: %06" PRIu32 " - same as on the dash? Press 'Confirm pairing'",
                    param->ble_security.key_notif.passkey);
       break;
 
@@ -1449,7 +1449,7 @@ void ZeroBLE::gap_event_handler(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_par
       const auto &ac = param->ble_security.auth_cmpl;
       if (ac.success) {
         this->encrypted_ = true;
-        this->event_("Link verschluesselt (auth_mode 0x%02X, Bonds gespeichert: %d)", ac.auth_mode,
+        this->event_("Link encrypted (auth_mode 0x%02X, stored bonds: %d)", ac.auth_mode,
                      esp_ble_get_bond_device_num());
         this->on_security_done_(true, 0);
       } else {

@@ -1,19 +1,19 @@
-# Fragt den 6-stelligen Pairing-Code per Push ab (Android/iOS Companion-App, Antwortfeld).
-# Entity-IDs und notify-Dienst anpassen.
-alias: Zero SR/F – Pairing-Code abfragen
+# Asks for the 6-digit pairing code via push notification (Android/iOS Companion app, reply field).
+# Adjust the entity IDs and the notify service.
+alias: Zero SR/F – Ask for pairing code
 mode: single
 triggers:
   - trigger: state
-    entity_id: binary_sensor.zero_srf_pairing_wartet_auf_code
+    entity_id: binary_sensor.zero_srf_pairing_waiting_for_code
     to: "on"
 actions:
-  - action: notify.mobile_app_DEIN_HANDY
+  - action: notify.mobile_app_YOUR_PHONE
     data:
-      message: "Zero SR/F: 6-stelligen Code vom Dash eingeben"
+      message: "Zero SR/F: enter the 6-digit code from the dash"
       data:
         actions:
           - action: ZERO_PAIRING_REPLY
-            title: Code eingeben
+            title: Enter code
             behavior: textInput
   - wait_for_trigger:
       - trigger: event

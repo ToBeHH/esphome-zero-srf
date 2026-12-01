@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Host-Test des Protokolls
+      - name: Protocol host test
         working-directory: zero_srf/test
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I../components/zero_ble test_protocol.cpp -o test_protocol
@@ -22,9 +22,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: ESPHome installieren
+      - name: Install ESPHome
         run: pip install "esphome>=2026.11"
-      - name: Dummy-Secrets
+      - name: Dummy secrets
         run: |
           {
             echo 'wifi_ssid: "ci"'
@@ -32,7 +32,7 @@ jobs:
             echo 'zero_srf_ap_password: "ci-password"'
             echo "zero_srf_api_key: \"$(openssl rand -base64 32)\""
           } > secrets.yaml
-      - name: Konfiguration prüfen
+      - name: Validate configuration
         run: esphome config zero-srf.yaml > /dev/null
 
   esphome-compile:
@@ -49,7 +49,7 @@ jobs:
           path: ~/.platformio
           key: pio-${{ runner.os }}-${{ hashFiles('zero-srf.yaml') }}
       - run: pip install "esphome>=2026.11"
-      - name: Dummy-Secrets
+      - name: Dummy secrets
         run: |
           {
             echo 'wifi_ssid: "ci"'
@@ -57,5 +57,5 @@ jobs:
             echo 'zero_srf_ap_password: "ci-password"'
             echo "zero_srf_api_key: \"$(openssl rand -base64 32)\""
           } > secrets.yaml
-      - name: Kompilieren
+      - name: Compile
         run: esphome compile zero-srf.yaml

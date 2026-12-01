@@ -4,7 +4,7 @@ secrets.yaml
 /.pioenvs/
 /.piolibdeps/
 *.bin
-# Logs (koennen VIN, MAC, GPS enthalten)
+# Logs (may contain VIN, MAC, GPS)
 *.log
 # Tests
 zero_srf/test/test_protocol

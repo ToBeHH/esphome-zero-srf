@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Schneidet das ESPHome-Log des ESP in eine Datei mit (ueber die verschluesselte API).
-# Aufruf (im Ordner mit zero-srf.yaml und secrets.yaml):  tools/capture-log.sh <IP|zero-srf.local> [Sekunden]
-# Die Datei kann VIN, Bike-MAC und GPS enthalten - vor dem Teilen schwaerzen.
+# Records the ESP's ESPHome log to a file (through the encrypted API).
+# Usage (in the folder with zero-srf.yaml and secrets.yaml):  tools/capture-log.sh <IP|zero-srf.local> [seconds]
+# The file may contain VIN, bike MAC and GPS - redact them before sharing.
 set -euo pipefail
-DEVICE=${1:?IP oder Hostname des ESP angeben}
+DEVICE=${1:?Specify the IP or hostname of the ESP}
 SECONDS_TO_RUN=${2:-120}
 YAML=${YAML:-zero-srf.yaml}
 OUT="zero-srf-$(date +%Y%m%d-%H%M%S).log"
-echo "Schneide ${SECONDS_TO_RUN}s mit -> ${OUT}"
+echo "Recording ${SECONDS_TO_RUN}s -> ${OUT}"
 timeout "${SECONDS_TO_RUN}" esphome logs "${YAML}" --device "${DEVICE}" 2>&1 \
   | sed -u 's/\x1b\[[0-9;]*m//g' | tee "${OUT}" || true
-echo "Fertig: ${OUT} ($(wc -l < "${OUT}") Zeilen)"
+echo "Done: ${OUT} ($(wc -l < "${OUT}") lines)"

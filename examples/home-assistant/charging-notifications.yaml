@@ -1,51 +1,51 @@
-# Benachrichtigungen rund ums Laden. Entity-IDs und notify-Dienst anpassen.
-- alias: Zero SR/F – Laden beendet
+# Charging notifications. Adjust the entity IDs and the notify service.
+- alias: Zero SR/F – Charging finished
   triggers:
     - trigger: state
-      entity_id: binary_sensor.zero_srf_laedt
+      entity_id: binary_sensor.zero_srf_charging
       from: "on"
       to: "off"
       for: "00:02:00"
   conditions:
     - condition: state
-      entity_id: binary_sensor.zero_srf_ladestecker
+      entity_id: binary_sensor.zero_srf_plugged_in
       state: "on"
   actions:
-    - action: notify.mobile_app_DEIN_HANDY
+    - action: notify.mobile_app_YOUR_PHONE
       data:
         title: Zero SR/F
-        message: "Laden beendet – {{ states('sensor.zero_srf_batterie') | int(0) }} %"
+        message: "Charging finished – {{ states('sensor.zero_srf_battery') | int(0) }} %"
 
-- alias: Zero SR/F – Ladestand erreicht
+- alias: Zero SR/F – Charge level reached
   triggers:
     - trigger: numeric_state
-      entity_id: sensor.zero_srf_batterie
+      entity_id: sensor.zero_srf_battery
       above: 89
   conditions:
     - condition: state
-      entity_id: binary_sensor.zero_srf_laedt
+      entity_id: binary_sensor.zero_srf_charging
       state: "on"
   actions:
-    - action: notify.mobile_app_DEIN_HANDY
+    - action: notify.mobile_app_YOUR_PHONE
       data:
         title: Zero SR/F
-        message: "90 % erreicht, Restladezeit {{ states('sensor.zero_srf_restladezeit') }} min"
+        message: "90 % reached, charge time remaining {{ states('sensor.zero_srf_charge_time_remaining') }} min"
 
-- alias: Zero SR/F – Stecker steckt, lädt aber nicht
+- alias: Zero SR/F – Plugged in but not charging
   triggers:
     - trigger: state
-      entity_id: binary_sensor.zero_srf_ladestecker
+      entity_id: binary_sensor.zero_srf_plugged_in
       to: "on"
       for: "00:10:00"
   conditions:
     - condition: state
-      entity_id: binary_sensor.zero_srf_laedt
+      entity_id: binary_sensor.zero_srf_charging
       state: "off"
     - condition: numeric_state
-      entity_id: sensor.zero_srf_batterie
+      entity_id: sensor.zero_srf_battery
       below: 95
   actions:
-    - action: notify.mobile_app_DEIN_HANDY
+    - action: notify.mobile_app_YOUR_PHONE
       data:
         title: Zero SR/F
-        message: "Ladekabel steckt seit 10 min, aber das Bike lädt nicht."
+        message: "The charging cable has been plugged in for 10 min, but the bike is not charging."

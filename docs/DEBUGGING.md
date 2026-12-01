@@ -1,105 +1,108 @@
 # Debugging
 
-## Wo die Logs sind
+🇬🇧 English · 🇩🇪 [Deutsch](DEBUGGING.de.md)
 
-| Weg | Befehl / Ort |
+## Where to find the logs
+
+| Method | Command / location |
 |---|---|
-| ESPHome Device Builder | Gerät `zero-srf` → **Logs** → *Wirelessly* |
-| Kommandozeile | `esphome logs zero-srf.yaml --device <IP>` |
-| Mitschnitt in Datei | `tools/capture-log.sh <IP> [Sekunden]` → `zero-srf-<Zeitstempel>.log` |
-| USB (Bootlog, Absturz) | `esphome logs zero-srf.yaml --device /dev/ttyUSB0` |
+| ESPHome Device Builder | Device `zero-srf` → **Logs** → *Wirelessly* |
+| Command line | `esphome logs zero-srf.yaml --device <IP>` |
+| Capture to a file | `tools/capture-log.sh <IP> [seconds]` → `zero-srf-<timestamp>.log` |
+| USB (boot log, crash) | `esphome logs zero-srf.yaml --device /dev/ttyUSB0` |
 
-Die Komponente loggt unter dem Tag **`zero_ble`** auf Stufe DEBUG. `esp32_ble_client` und `ble_client` ebenfalls auf DEBUG, der Rest auf INFO, damit das
-Log lesbar bleibt (`logger: logs:` in `zero-srf.yaml`).
+The component logs under the tag **`zero_ble`** at DEBUG level. `esp32_ble_client` and `ble_client` are also
+set to DEBUG, the rest to INFO so that the log stays readable (`logger: logs:` in `zero-srf.yaml`).
 
-Es gibt kein Web-Interface – Logs laufen ausschließlich über die verschlüsselte API.
+There is no web interface – logs are only available through the encrypted API.
 
-## Debug-Schalter in Home Assistant
+## Debug switches in Home Assistant
 
-| Entität | Wann einschalten |
+| Entity | When to use it |
 |---|---|
-| **Debug Hex-Dump im Log** | Werte fehlen/sind falsch, neue Paketlayouts untersuchen. Jeder Frame (TX und RX) komplett als Hex |
-| **Debug Rohpakete als HA-Event** | Daten über längere Zeit in HA sammeln. Entwicklerwerkzeuge → Ereignisse → `esphome.zero_srf_packet` abonnieren |
-| **Debug Pakettyp** + **abfragen** | gezielt ein Paket anfordern (z. B. 4 PowerPack, 5 BatteryStatus) |
-| **Debug Alle Lese-Pakete abfragen** | einmal alle bekannten Lese-Typen anfordern |
-| **Erweitertes Polling** | Ladeziel (27) und Reichweite (23) zyklisch mitlesen |
+| **Debug Hex dump in log** | Values are missing/wrong, or you are investigating new packet layouts. Logs every frame (TX and RX) completely as hex |
+| **Debug Raw packets as HA event** | Collect data in HA over a longer period. Developer tools → Events → listen to `esphome.zero_srf_packet` |
+| **Debug Packet type** + **Debug Request packet type** | Request one specific packet (e.g. 4 PowerPack, 5 BatteryStatus) |
+| **Debug Request all read packets** | Request every known read type once |
+| **Extended polling (charge target, range)** | Also read charge target (27) and range (23) cyclically |
 
-Die Debug-Sensoren (Frames OK, CRC-Fehler, Resyncs, Credits, Verbindungen, Bonds, Heap, Paketstatistik)
-zeigen den Zustand ohne Log. Sie sind als *Diagnose* kategorisiert und teils standardmäßig deaktiviert.
+The debug sensors (Frames OK, CRC errors, resyncs, credits, connections, bonds, heap, packet statistics) show
+the state without a log. They are categorized as *diagnostic*, and some are disabled by default.
 
-## Ablauf einer erfolgreichen Verbindung im Log
+## What a successful connection looks like in the log
 
 ```
-[zero_ble] Bike gefunden: 00:80:25:xx:xx:xx 'ZERO_xxxxx' (RSSI -71) - Adresse gespeichert, verbinde...   (Kopplungsmodus)
-[zero_ble] ATT-MTU 158 -> TX-Chunk ...
-[zero_ble] GATT-Dump ...                                  (nur bei der ersten Verbindung)
-[zero_ble] Link verschluesselt (auth_mode 0x.., Bonds gespeichert: 1)   (beim ersten Mal vorher Passkey-Anfrage)
-[zero_ble] GATT-Op ... subscribe MTU TX (0A) / Credits (04) / RX (02), grant initial credits (03)
-[zero_ble] Terminal I/O bereit (ATT-MTU 158, Chunk ..., Credits lokal 32 / remote ...)
-[zero_ble] >> Anfrage Typ 1 (ProtocolVersion) ...
-[zero_ble] << Paket Typ 1 (ProtocolVersion), Zaehler 0, Payload .. Bytes
-[zero_ble] Status: SoC 75 %, Stecker YES, laedt YES, bereit NO, Ladeleistung 3300 W, Restzeit 95 min [b51=.. b52=.. b56=..]
+[zero_ble] Bike found: 00:80:25:xx:xx:xx 'ZERO_xxxxx' (RSSI -71) - address saved, connecting...   (learn mode)
+[zero_ble] ATT MTU 158 -> TX chunk ...
+[zero_ble] ---- GATT dump ... ----                        (first connection only)
+[zero_ble] Link encrypted (auth_mode 0x.., stored bonds: 1)   (preceded by a passkey request the first time)
+[zero_ble] GATT op ... subscribe MTU TX (0A) / Remote Credits (04) / UART RX (02), grant initial credits (03)
+[zero_ble] Terminal I/O ready (ATT MTU 158, chunk ..., credits local 32 / remote ...)
+[zero_ble] >> Request type 1 (ProtocolVersion) ...
+[zero_ble] << Packet type 1 (ProtocolVersion), counter 0, payload .. bytes
+[zero_ble] Status: SoC 75 %, plugged in YES, charging YES, ready NO, charge power 3300 W, time remaining 95 min [b51=.. b52=.. b56=..]
 ```
 
-## Typische Fehlerbilder
+## Typical problems
 
-| Meldung / Symptom | Ursache | Abhilfe |
+| Message / symptom | Cause | Fix |
 |---|---|---|
-| BLE Status bleibt „Suche Bike“ | Bike-Bluetooth aus (Zündung aus, nicht am Laden) oder außer Reichweite | Zündung an / Ladekabel stecken, „Bike RSSI“ prüfen, ESP näher montieren |
-| „Kein Bike gekoppelt“ | keine Adresse gespeichert | Kopplungsmodus (PAIRING.md) oder `bike_mac` setzen |
-| Auth fail `0x06` / *ENC_FAIL* | Bike hat den Bond nicht mehr | **Bond löschen**, neu koppeln |
-| Pairing scheitert direkt | MITM wird nicht unterstützt | `security_level: no_mitm` |
-| „Service 0xFEFB unvollständig“ | anderer Dash/andere Firmware | GATT-Dump aus dem Log in ein Issue |
-| CCCD … status `0x05`/`0x0F` | Verschlüsselung fehlt | Pairing wiederholen |
-| „Keine Antwort auf Typ 3 … Remote-Credits 0“ | Bike vergibt keine Sende-Credits | Log „GATT-Op …“ prüfen, ggf. `write_mtu_char: true` testen |
-| CRC-Fehler mit „Ende-Marker vor CRC“ | Gen2-Layout statt Gen3 | Hex-Dump in ein Issue |
-| „SoC … unplausibel“ | Wert > 120 % → Layout passt nicht | Hex-Dump in ein Issue |
-| Verbindung bricht alle paar Minuten ab | Funkstrecke, WLAN-Koexistenz | RSSI prüfen, ESP umplatzieren; „Debug Freier Heap“ beobachten |
-| ESP startet neu | Heap/Watchdog | Bootlog per USB, „Debug Größter Heap-Block“ |
+| BLE status stays "Searching for bike" | Bike Bluetooth is off (ignition off, not charging) or out of range | Turn the ignition on / plug in the charging cable, check "Bike RSSI", mount the ESP closer |
+| "No bike paired" | No address stored | Learn mode ([PAIRING.md](PAIRING.md)) or set `bike_mac` |
+| Auth fail `0x06` / *ENC_FAIL* | The bike no longer has the bond | **Delete bond**, pair again |
+| Pairing fails immediately | MITM is not supported | `security_level: no_mitm` |
+| "Terminal I/O service 0xFEFB incomplete" | Different dash/different firmware | Post the GATT dump from the log in an issue |
+| CCCD … status `0x05`/`0x0F` | Encryption is missing | Pair again |
+| "No response to type 3 … remote credits 0" | The bike does not grant send credits | Check the "GATT op …" log lines, try `write_mtu_char: true` if needed |
+| CRC error with "end marker comes BEFORE the CRC" | Gen2 layout instead of Gen3 | Post a hex dump in an issue |
+| "SoC … implausible" | Value > 120 % → the layout does not fit | Post a hex dump in an issue |
+| Connection drops every few minutes | Radio link, WiFi coexistence | Check the RSSI, move the ESP; watch "Debug Free heap" |
+| ESP reboots | Heap/watchdog | Boot log via USB, "Debug Largest heap block" |
 
-## Rohdaten für unbekannte Pakete
+## Raw data for unknown packets
 
-So entstehen brauchbare Daten, um z. B. die getrennten Akkuwerte (Typ 4/5) zu entschlüsseln:
+This is how to collect useful data, e.g. to decode the separate battery values (types 4/5):
 
-1. Warten, bis **Bike verbunden** an ist.
-2. **Debug Hex-Dump im Log** einschalten, Log mitschneiden (`tools/capture-log.sh`).
-3. **Debug Pakettyp** auf den gewünschten Typ, **Debug Pakettyp abfragen** drücken. Je Typ 2–3 Mal.
-4. Dasselbe bei **anderem Zustand** wiederholen (anderer Ladestand, laden/nicht laden, Zündung an/aus) –
-   erst der Vergleich zeigt, welches Byte was bedeutet.
-5. Den Ladestand aus der Zero-App/vom Dash zum selben Zeitpunkt notieren.
+1. Wait until **Bike connected** is on.
+2. Turn on **Debug Hex dump in log** and capture the log (`tools/capture-log.sh`).
+3. Set **Debug Packet type** to the desired type and press **Debug Request packet type**. Do this 2–3 times
+   per type.
+4. Repeat in a **different state** (different state of charge, charging/not charging, ignition on/off) –
+   only the comparison shows which byte means what.
+5. Note the state of charge shown by the Zero app/dash at the same time.
 
-Das Passcode-Feld im Statuspaket wird immer maskiert (`mask_sensitive: true`). **Trotzdem vor dem
-Veröffentlichen prüfen:** VIN, GPS-Koordinaten (LiveData Offset 30–37) und Bike-MAC unkenntlich machen.
+The passcode field of the status packet is always masked (`mask_sensitive: true`). **Still, check before
+publishing:** redact VIN, GPS coordinates (LiveData offsets 30–37) and bike MAC.
 
-## Bug-Report
+## Bug reports
 
-Bitte die Vorlage unter *Issues → Fehler melden* verwenden. Benötigt werden:
+Please use the template under *Issues → Bug report*. The following is needed:
 
-* ESPHome-Version, Board, Version dieser Komponente (`project.version`)
-* Bike-Modell, Modelljahr, Firmware (MBB/BMS) und Protokollversion (Sensor)
-* Werte der Debug-Sensoren (Frames OK, CRC-Fehler, Resyncs, Verbindungen, Paketstatistik)
-* Log ab Verbindungsaufbau mit Hex-Dump, sensible Daten geschwärzt
+* ESPHome version, board, version of this component (`project.version`)
+* Bike model, model year, firmware (MBB/BMS) and protocol version (sensor)
+* Values of the debug sensors (Frames OK, CRC errors, resyncs, connections, packet statistics)
+* Log starting at the connection setup, with hex dump, sensitive data redacted
 
-## Unit-Test
+## Unit test
 
-Der Protokollteil (`zero_protocol.h`) hat keine ESPHome-Abhängigkeiten:
+The protocol part (`zero_protocol.h`) has no ESPHome dependencies:
 
 ```bash
 cd zero_srf/test
 g++ -std=c++17 -Wall -Wextra -I../components/zero_ble test_protocol.cpp -o test_protocol && ./test_protocol
 ```
 
-Die CI (`.github/workflows/ci.yml`) führt den Test aus und prüft `zero-srf.yaml` mit `esphome config`.
+CI (`.github/workflows/ci.yml`) runs the test and validates `zero-srf.yaml` with `esphome config`.
 
-## Bluetooth-Mitschnitt vom Handy (fortgeschritten)
+## Capturing Bluetooth traffic on the phone (advanced)
 
-Um die Kommunikation der offiziellen App mitzuschneiden (Android):
+To capture the communication of the official app (Android):
 
-1. Entwickleroptionen → **Bluetooth HCI-Snoop-Log aktivieren** (auf „Aktiviert“, nicht „gefiltert“).
-2. Bluetooth aus/an, Zero-App verbinden, gewünschte Ansicht öffnen.
-3. Fehlerbericht erstellen (`adb bugreport`). Die Datei `FS/data/misc/bluetooth/logs/btsnoop_hci.log` darin
-   mit Wireshark öffnen.
+1. Developer options → **Enable Bluetooth HCI snoop log** (set to "Enabled", not "Filtered").
+2. Turn Bluetooth off and on, connect the Zero app, open the view you are interested in.
+3. Create a bug report (`adb bugreport`). Open the file `FS/data/misc/bluetooth/logs/btsnoop_hci.log` inside
+   it with Wireshark.
 
-Samsung legt teils nur eine Zusammenfassung ohne Nutzdaten ab (`BTSNOOP_LOG_SUMMARY` im dumpstate). Dann
-in den Samsung-Entwickleroptionen den Socket-Modus abschalten oder den Hex-Dump des ESP verwenden.
-Ein Fehlerbericht enthält viele persönliche Daten – **nie komplett veröffentlichen**.
+Samsung sometimes only stores a summary without payload data (`BTSNOOP_LOG_SUMMARY` in the dumpstate). In that
+case, turn off socket mode in the Samsung developer options or use the hex dump of the ESP.
+A bug report contains a lot of personal data – **never publish it in full**.

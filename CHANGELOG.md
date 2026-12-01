@@ -1,23 +1,40 @@
 # Changelog
 
+## Unreleased
+* Added a wiring guide with diagram for the optional status LED, an AI transparency notice and contribution
+  notes.
+* Documented as confirmed on the bike that it holds only one pairing at a time.
+* Translated documentation, code comments, log and event messages, entity names, examples, scripts, CI and
+  issue templates to English. German documentation is kept as `*.de.md`.
+* **Breaking:** the entity names, and therefore the default Home Assistant entity IDs, are now English (e.g.
+  `sensor.zero_srf_batterie` → `sensor.zero_srf_battery`). Update dashboards, automations and scripts that use
+  the old IDs.
+* **Breaking:** the values of the "BLE status" sensor are now English (e.g. `Verbunden` → `Connected`), as are
+  the keys in the charge configuration text (e.g. `ziel` → `target`) and the LED effect names (e.g.
+  `Pulsieren` → `Pulse`).
+* **After flashing:** ESPHome stores switch states under a key derived from the entity name, so the renamed
+  switches start with their defaults once: "BLE connection allowed" and "Status LED automatic" on; "Extended
+  polling", "Debug Hex dump in log" and "Debug Raw packets as HA event" off. The bike pairing, the bike address
+  and the stored bike values are not affected by the rename.
+
 ## 0.4.0 – 2026-11-30
-* **Sicherheit:** `web_server` entfernt. Logs nur noch über die verschlüsselte API; im Fallback-AP-Modus
-  bleibt die Captive-Portal-Seite (WLAN einrichten, Update) verfügbar.
-* Ladestand bis 120 % wird übernommen (*Extended Range Charging* liefert bis ca. 110 %); vorher wurden
-  Werte > 100 % verworfen.
-* ESP-IDF-Optionen aus dem Bootlog: `flash_chip: generic`, `minimum_chip_revision: "3.1"`,
+* **Security:** removed `web_server`. Logs are now only available through the encrypted API; in fallback AP
+  mode, the captive portal page (WiFi setup, update) is still available.
+* State of charge up to 120 % is accepted (*Extended Range Charging* reports up to about 110 %); previously,
+  values > 100 % were discarded.
+* ESP-IDF options from the boot log: `flash_chip: generic`, `minimum_chip_revision: "3.1"`,
   `sram1_as_iram: true`.
-* Dokumentation in `docs/` aufgeteilt, CI, Issue-Vorlage, Beispiel-Automationen.
+* Split the documentation into `docs/`, added CI, an issue template and example automations.
 
 ## 0.3.0 – 2026-11-30
-* Feste Bike-Adresse per `bike_mac`, Namensvergleich ohne Groß-/Kleinschreibung (`ZERO_…`).
-* `write_mtu_char` (Standard aus) – Setup-Reihenfolge wie die ZeroLogs-App, am Bike verifiziert.
-* Letzte Werte im Flash (`restore_values`).
-* Pairing-Sperre mit wachsendem Abstand, Vorab-Eingabe des Codes, Numeric Comparison.
+* Fixed bike address via `bike_mac`, case-insensitive name comparison (`ZERO_…`).
+* `write_mtu_char` (off by default) – setup order like the ZeroLogs app, verified on the bike.
+* Last values in flash (`restore_values`).
+* Pairing block with increasing intervals, entering the code in advance, numeric comparison.
 
 ## 0.2.0 – 2026-11-29
-* Native ESPHome-API statt MQTT, API- und OTA-Verschlüsselung.
+* Native ESPHome API instead of MQTT, API and OTA encryption.
 
 ## 0.1.0 – 2026-11-29
-* Erste Version: Terminal-I/O-Client, Framing/CRC, Decoder für Status, LiveData, ChargeConfig,
-  ProtocolVersion, Status-LED, Diagnose-Entitäten, Host-Unit-Test.
+* First version: Terminal I/O client, framing/CRC, decoders for Status, LiveData, ChargeConfig,
+  ProtocolVersion, status LED, diagnostic entities, host unit test.

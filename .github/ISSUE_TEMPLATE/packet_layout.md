@@ -1,14 +1,14 @@
 ---
-name: Paket-Layout / Rohdaten
-about: Hex-Dumps zur Entschlüsselung unbekannter Pakete (z. B. Typ 4, 5, 23)
+name: Packet layout / raw data
+about: Hex dumps for decoding unknown packets (e.g. types 4, 5, 23)
 labels: protocol
 ---
 
-**Pakettyp:**
-**Bike / Modelljahr / Firmware:**
+**Packet type:**
+**Bike / model year / firmware:**
 
-| Zeitpunkt | Zustand (Ladestand laut Dash, lädt?, Zündung?) | Hex-Payload |
+| Time | State (state of charge per dash, charging?, ignition?) | Hex payload |
 |---|---|---|
 | | | |
 
-⚠️ VIN, MAC und GPS schwärzen.
+⚠️ Redact VIN, MAC and GPS.

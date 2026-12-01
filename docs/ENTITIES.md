@@ -1,82 +1,85 @@
-# Entitäten
+# Entities
 
-Entity-IDs entstehen aus dem Gerätenamen (`Zero SRF`) und dem Entitätsnamen, z. B.
-`sensor.zero_srf_batterie`. Ist am Gerät ein Bereich gesetzt, kann er als Präfix dazukommen
-(`sensor.garage_zero_srf_batterie`).
+🇬🇧 English · 🇩🇪 [Deutsch](ENTITIES.de.md)
 
-Werte bleiben in HA stehen, wenn das Bike weg ist. **„Bike verbunden“** zeigt, ob sie aktuell sind.
-Batterie, Kilometerstand, Ladeziel, VIN und Modell speichert der ESP zusätzlich im Flash (höchstens alle
-5 min und beim Trennen), damit sie nach einem ESP-Neustart sofort wieder da sind.
+Entity IDs are built from the device name (`Zero SRF`) and the entity name, e.g. `sensor.zero_srf_battery`.
+If an area is assigned to the device, it may be added as a prefix (`sensor.garage_zero_srf_battery`).
 
-## Hauptwerte
+Values stay in HA when the bike is gone. **"Bike connected"** shows whether they are current. The ESP also
+stores battery, odometer, charge target, VIN and model in flash (at most every 5 min and on disconnect), so
+that they are available again immediately after an ESP restart.
 
-| Entität | Einheit | Quelle | Bedeutung |
+## Main values
+
+| Entity | Unit | Source | Meaning |
 |---|---|---|---|
-| Batterie | % | Status (Typ 3) | Ladestand des Gesamtsystems. Mit *Extended Range Charging* (Cypher-Store-Upgrade) bis ca. 110 % |
-| Lädt | an/aus | Status | Ladevorgang läuft |
-| Ladestecker | an/aus | Status | Ladekabel steckt |
-| Ladeleistung | W | Status | vom Bike gemeldete Ladeleistung (Auflösung 100 W) |
-| Restladezeit | min | Status | vom Bike geschätzte Zeit bis zum **Ladeziel** – derselbe Wert wie in der Zero-App |
-| Ladeziel | % | Ladekonfig (Typ 27) | eingestelltes Ladeziel; nur mit Schalter **„Erweitertes Polling“** |
-| Ladekonfiguration | Text | Ladekonfig | Rohwerte (aktiv, Lagermodus, Ziel, Overcharge, wiederkehrend, Override) |
-| Kilometerstand | km | LiveData (Typ 22) | Odometer |
-| Fahrbereit | an/aus | Status | Bike ist eingeschaltet/fahrbereit (Byte aus ZeroBLE, Bedeutung noch nicht am Bike bestätigt) |
-| Geschwindigkeit, Neigung | km/h, ° | LiveData | nur sinnvoll während der Fahrt (Verbindung reißt dann meist ab) |
-| Breiten-/Längengrad | ° | LiveData | GPS des Dash, standardmäßig deaktiviert |
-| VIN, Modell, Protokollversion | Text | Status / Typ 1 | Stammdaten |
-| Bike verbunden | an/aus | ESP | BLE-Verbindung steht und Terminal I/O ist bereit |
-| Bike RSSI | dBm | Advertisements | Signalstärke, zum Platzieren des ESP |
-| BLE Status | Text | ESP | Deaktiviert, Kein Bike gekoppelt, Suche Bike, Verbinde, GATT-Discovery, Verschluesselung/Pairing, Warte auf Pairing-Code, Terminal-I/O-Setup, Verbunden, Fehler |
-| Letztes Ereignis | Text | ESP | letzte wichtige Meldung (Pairing, Laden begonnen/beendet, Fehler) |
+| Battery | % | Status (type 3) | State of charge of the whole system. Up to about 110 % with *Extended Range Charging* (Cypher Store upgrade) |
+| Charging | on/off | Status | Charging is in progress |
+| Plugged in | on/off | Status | The charging cable is plugged in |
+| Charge power | W | Status | Charge power reported by the bike (resolution 100 W) |
+| Charge time remaining | min | Status | Time to the **charge target** as estimated by the bike – the same value as in the Zero app |
+| Charge target | % | Charge config (type 27) | Configured charge target; only with the **"Extended polling"** switch |
+| Charge configuration | text | Charge config | Raw values (active, storage mode, target, overcharge, recurring, override) |
+| Odometer | km | LiveData (type 22) | Odometer |
+| Ready to ride | on/off | Status | The bike is switched on/ready to ride (byte from ZeroBLE, meaning not yet confirmed on the bike) |
+| Speed, Lean angle | km/h, ° | LiveData | Only meaningful while riding (the connection usually drops then) |
+| Latitude/Longitude | ° | LiveData | GPS of the dash, disabled by default |
+| VIN, Model, Protocol version | text | Status / type 1 | Master data |
+| Bike connected | on/off | ESP | The BLE connection is up and Terminal I/O is ready |
+| Bike RSSI | dBm | Advertisements | Signal strength, for placing the ESP |
+| BLE status | text | ESP | Disabled, No bike paired, Searching for bike, Connecting, GATT discovery, Encrypting/pairing, Waiting for pairing code, Terminal I/O setup, Connected, Error |
+| Last event | text | ESP | Last important message (pairing, charging started/finished, errors) |
 
-Werte mit **„(roh)“** (Energie verbraucht, Verbrauch, Leistung, Drehmoment, Rekuperation) haben eine
-unbestätigte Skalierung. Sie sind standardmäßig deaktiviert und dienen dem Reverse Engineering.
+Values marked **"(raw)"** (energy consumed, consumption, power, torque, regen, brake regen) have an
+unconfirmed scale. They are disabled by default and serve reverse engineering.
 
-### Zwei Akkus (Power Tank)
+### Two batteries (Power Tank)
 
-Das Statuspaket enthält **einen** Ladestand für das ganze System. Getrennte Werte für Hauptakku und
-Power Tank stecken vermutlich in den Paketen 4 (*PowerPack*) und 5 (*BatteryStatus*), deren Aufbau noch
-unbekannt ist. Hex-Dumps davon helfen – siehe [DEBUGGING.md](DEBUGGING.md).
+The status packet contains **one** state of charge for the whole system. Separate values for the main battery
+and the Power Tank are probably in packets 4 (*PowerPack*) and 5 (*BatteryStatus*), whose structure is still
+unknown. Hex dumps of these help – see [DEBUGGING.md](DEBUGGING.md).
 
-## Bedienung
+## Controls
 
-| Entität | Typ | Funktion |
+| Entity | Type | Function |
 |---|---|---|
-| BLE-Verbindung erlaubt | Schalter | aus = trennen und Bike für das Handy freigeben |
-| Kopplungsmodus (Bike suchen) | Schalter | Bike-Adresse lernen (5 min) |
-| Pairing-Code | Text | 6-stelliger Passkey vom Dash |
-| Pairing bestätigen (Vergleichscode) | Button | Numeric Comparison bestätigen |
-| Erweitertes Polling (Ladeziel, Reichweite) | Schalter | zusätzlich Typ 27 und 23 abfragen |
-| Status-LED automatisch | Schalter | aus = LED frei über `light.zero_srf_status_led` steuerbar |
-| Neu verbinden | Button | Verbindung neu aufbauen, Pairing-Sperre aufheben |
-| Bond löschen | Button | Kopplungsschlüssel im ESP löschen (Adresse bleibt) |
-| Bike vergessen | Button | Adresse **und** Bond löschen |
-| Neustart | Button | ESP neu starten |
+| BLE connection allowed | switch | off = disconnect and free the bike for the phone |
+| Learn mode (search for bike) | switch | Learn the bike address (5 min) |
+| Pairing code | text | 6-digit passkey from the dash |
+| Confirm pairing (comparison code) | button | Confirm a numeric comparison |
+| Extended polling (charge target, range) | switch | Also poll types 27 and 23 |
+| Status LED automatic | switch | off = LED can be controlled freely via `light.zero_srf_status_led` |
+| Reconnect | button | Re-establish the connection, lift the pairing block |
+| Delete bond | button | Delete the pairing keys in the ESP (the address is kept) |
+| Forget bike | button | Delete the address **and** the bond |
+| Restart | button | Restart the ESP |
 
-## Diagnose
+## Diagnostics
 
-| Entität | Funktion |
+| Entity | Function |
 |---|---|
-| Debug Hex-Dump im Log | jeder Frame komplett als Hex im Log |
-| Debug Rohpakete als HA-Event | jede Payload als Event `esphome.zero_srf_packet` |
-| Debug Pakettyp + Debug Pakettyp abfragen | einzelnes Lese-Paket anfordern |
-| Debug Alle Lese-Pakete abfragen | alle erlaubten Lese-Typen nacheinander anfordern |
-| Debug Frames OK / CRC-Fehler / Resyncs | Zustand des Transports |
-| Debug Credits Bike / ESP | Flusskontrolle Terminal I/O |
-| Debug Letztes Paket, Letztes Paket vor, Paketstatistik | was zuletzt kam und wie oft |
-| Debug Verbindungen, Bonds im ESP, Bond aktiv | Verbindungs-/Kopplungszähler |
-| Debug Freier Heap / Größter Heap-Block | Speicher (BLE + WLAN + API) |
-| WLAN Signal, Laufzeit, ESP Temperatur, IP-Adresse | Gerätezustand |
+| Debug Hex dump in log | Every frame completely as hex in the log |
+| Debug Raw packets as HA event | Every payload as event `esphome.zero_srf_packet` |
+| Debug Packet type + Debug Request packet type | Request a single read packet |
+| Debug Request all read packets | Request all allowed read types one after another |
+| Debug Frames OK / CRC errors / Resyncs | State of the transport |
+| Debug Bike credits / ESP credits | Terminal I/O flow control |
+| Debug Last packet, Last packet age, Packet statistics | What arrived last and how often |
+| Debug Connections, Bonds on ESP, Bond active | Connection/pairing counters |
+| Debug Free heap / Largest heap block | Memory (BLE + WiFi + API) |
+| WiFi signal, Uptime, ESP temperature, IP address | Device state |
 
-## Status-LED
+## Status LED
 
-| Farbe | Bedeutung |
+The LED is optional; everything works without it. Wiring: [WIRING.md](WIRING.md).
+
+| Color | Meaning |
 |---|---|
-| aus | kein Bike in Verbindung (normaler Ruhezustand) |
-| cyan, langsam blinkend | Kopplungsmodus: sucht ein Bike zum Lernen |
-| blau, pulsierend | Verbindungsaufbau / Verschlüsselung / Einrichtung |
-| lila, blinkend | **Pairing-Code eingeben** |
-| grün | verbunden |
-| grün, pulsierend | verbunden und lädt |
-| orange | verbunden, Ladestand unter `led_low_soc`, kein Ladestecker |
-| rot, langsam blinkend | Fehler (Pairing gescheitert, Dienst nicht gefunden …) |
+| off | No bike connected (normal idle state) |
+| cyan, blinking slowly | Learn mode: searching for a bike to learn |
+| blue, pulsing | Connecting / encrypting / setting up |
+| purple, blinking | **Enter the pairing code** |
+| green | Connected |
+| green, pulsing | Connected and charging |
+| orange | Connected, state of charge below `led_low_soc`, charger not plugged in |
+| red, blinking slowly | Error (pairing failed, service not found …) |

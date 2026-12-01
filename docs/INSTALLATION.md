@@ -1,113 +1,116 @@
 # Installation
 
+🇬🇧 English · 🇩🇪 [Deutsch](INSTALLATION.de.md)
+
 ## 1. Hardware
 
-| Teil | Hinweis |
+| Part | Note |
 |---|---|
-| ESP32 | D1 Mini ESP32 (WROOM-32). Andere ESP32 mit Bluetooth gehen, `board` anpassen |
-| LED | 1× WS2812/WS2812B (oder SK6812), Datenleitung an `led_pin` (Standard `GPIO16` = Pin-Position D4; Wemos-RGB-Shield: `GPIO21`) |
-| Versorgung | 5-V-Netzteil, Dauerstrom. LED an 5 V und GND |
+| ESP32 | D1 Mini ESP32 (WROOM-32). Other ESP32 boards with Bluetooth work too, adjust `board` |
+| Power | 5 V power supply, permanently powered |
+| LED (optional) | 1× WS2812/WS2812B as a status indicator. Everything works without it, see [WIRING.md](WIRING.md) |
 
-**Platzierung:** Bluetooth reicht in der Garage nur wenige Meter, Metall und Wände dämpfen stark. Den ESP
-möglichst mit Sichtverbindung zum Dash/Tank montieren. Der Sensor **„Bike RSSI“** hilft beim Ausrichten:
-besser als −80 dBm ist gut, unter −90 dBm wird es instabil. Notfalls ein ESP32 mit externer Antenne
-(z. B. WROOM-32U) verwenden.
+**Placement:** In a garage, Bluetooth only reaches a few meters; metal and walls attenuate it strongly. Mount
+the ESP with a line of sight to the dash/tank if possible. The **"Bike RSSI"** sensor helps with positioning:
+better than −80 dBm is good, below −90 dBm the connection becomes unstable. If necessary, use an ESP32 with an
+external antenna (e.g. WROOM-32U).
 
-## 2. Dateien nach Home Assistant kopieren
+## 2. Copy the files to Home Assistant
 
-Ziel ist der ESPHome-Ordner, meist `/config/esphome/` (je nach Installation auch `/homeassistant/esphome/`).
+The destination is the ESPHome folder, usually `/config/esphome/` (depending on the installation also
+`/homeassistant/esphome/`).
 
 ```
 /config/esphome/
 ├── zero-srf.yaml
-├── secrets.yaml           ← existiert meist schon, Einträge ergänzen
+├── secrets.yaml           ← usually exists already, add the entries
 └── zero_srf/
     └── components/zero_ble/...
 ```
 
-Wege dorthin:
+Ways to get them there:
 
-* **Samba/File-Editor-App:** Ordner `zero_srf` und `zero-srf.yaml` hineinkopieren.
-* **SSH:** `tools/deploy-to-ha.sh` (erwartet einen SSH-Alias `ha` in `~/.ssh/config`).
-* **Git als External Component:** Statt des lokalen Ordners kann die Komponente auch direkt aus dem
-  Repository geladen werden:
+* **Samba/File editor app:** copy the `zero_srf` folder and `zero-srf.yaml` into it.
+* **SSH:** `tools/deploy-to-ha.sh` (expects an SSH alias `ha` in `~/.ssh/config`).
+* **Git as external component:** instead of the local folder, the component can also be loaded directly from
+  the repository:
   ```yaml
   external_components:
-    - source: github://<OWNER>/esphome-zero-srf@main
+    - source: github://ToBeHH/esphome-zero-srf@main
       components: [zero_ble]
       refresh: 1d
   ```
-  Dafür muss `zero_srf/components` im Repo unter `components/` liegen oder `path:` angegeben werden:
+  For this, `zero_srf/components` has to be located at `components/` in the repository, or `path:` has to be
+  specified:
   ```yaml
     - source:
         type: git
-        url: https://github.com/<OWNER>/esphome-zero-srf
+        url: https://github.com/ToBeHH/esphome-zero-srf
         ref: main
         path: zero_srf/components
       components: [zero_ble]
   ```
 
-> macOS: Beim Kopieren per Finder/Samba entstehen `._*`-Dateien. Diese brechen den ESPHome-Build
-> (`._zero_ble.cpp`). Vorher löschen oder `COPYFILE_DISABLE=1` verwenden (macht das Deploy-Skript).
+> macOS: copying via Finder/Samba creates `._*` files. They break the ESPHome build (`._zero_ble.cpp`). Delete
+> them first or use `COPYFILE_DISABLE=1` (the deploy script does this).
 
 ## 3. Secrets
 
-In `/config/esphome/secrets.yaml` ergänzen (Vorlage: `secrets.yaml.example`):
+Add to `/config/esphome/secrets.yaml` (template: `secrets.yaml.example`):
 
 ```yaml
-wifi_ssid: "MeinWLAN"
+wifi_ssid: "MyWiFi"
 wifi_password: "..."
-zero_srf_ap_password: "..."     # Fallback-Hotspot, mind. 8 Zeichen
-zero_srf_api_key: "..."         # 32 Byte Base64: openssl rand -base64 32
+zero_srf_ap_password: "..."     # fallback hotspot, at least 8 characters
+zero_srf_api_key: "..."         # 32 bytes Base64: openssl rand -base64 32
 ```
 
-Der API-Schlüssel verschlüsselt die Verbindung zu Home Assistant **und** die OTA-Updates
-(`ota: encryption: {}`).
+The API key encrypts the connection to Home Assistant **and** the OTA updates (`ota: encryption: {}`).
 
-## 4. Anpassen
+## 4. Customize
 
-Oben in `zero-srf.yaml` unter `substitutions`:
+At the top of `zero-srf.yaml` under `substitutions`:
 
-| Wert | Standard | Bedeutung |
+| Value | Default | Meaning |
 |---|---|---|
-| `name` / `friendly_name` | `zero-srf` / `Zero SRF` | Hostname und Gerätename in HA |
-| `led_pin` | `GPIO16` | Datenpin der WS2812 |
-| `led_brightness` | `0.45` | Helligkeit der Status-LED |
-| `led_low_soc` | `20` | unter diesem Ladestand (ohne Ladestecker) leuchtet die LED orange |
-| `poll_interval` | `5s` | Abfrageintervall bei bestehender Verbindung |
-| `bike_mac` | – | optional feste Bike-Adresse (sonst Lernmodus, siehe PAIRING) |
+| `name` / `friendly_name` | `zero-srf` / `Zero SRF` | Hostname and device name in HA |
+| `led_pin` | `GPIO16` | Data pin of the WS2812 |
+| `led_brightness` | `0.45` | Brightness of the status LED |
+| `led_low_soc` | `20` | Below this state of charge (charger not plugged in) the LED turns orange |
+| `poll_interval` | `5s` | Polling interval while connected |
+| `bike_mac` | – | Optional fixed bike address (otherwise learn mode, see [PAIRING](PAIRING.md)) |
 
-Weitere Optionen der Komponente: [CONFIGURATION.md](CONFIGURATION.md).
+More options of the component: [CONFIGURATION.md](CONFIGURATION.md).
 
-## 5. Flashen
+## 5. Flash
 
 1. ESPHome Device Builder → `zero-srf` → **Install**.
-2. Erstes Mal: *Plug into this computer* (USB, im Browser) oder *Manual download* und mit
-   [web.esphome.io](https://web.esphome.io) flashen.
-3. Danach laufen Updates verschlüsselt per WLAN (*Wirelessly*).
+2. First time: *Plug into this computer* (USB, in the browser) or *Manual download* and flash with
+   [web.esphome.io](https://web.esphome.io).
+3. After that, updates run encrypted over WiFi (*Wirelessly*).
 
-Der erste Build dauert mit ESP-IDF einige Minuten (Bluetooth-Stack). Flash-Belegung ca. 73 %, RAM ca. 57 %.
+The first build with ESP-IDF takes a few minutes (Bluetooth stack). Flash usage is about 73 %, RAM about 57 %.
 
-## 6. In Home Assistant aufnehmen
+## 6. Add to Home Assistant
 
-Einstellungen → Geräte & Dienste. Unter **Entdeckt** erscheint *ESPHome: zero-srf* → **Hinzufügen**.
-Wenn nach einem Schlüssel gefragt wird: den Wert von `zero_srf_api_key` eingeben.
-Falls nichts entdeckt wird: *Integration hinzufügen* → ESPHome → Host = IP des ESP, Port `6053`.
+Settings → Devices & services. *ESPHome: zero-srf* appears under **Discovered** → **Add**.
+If you are asked for a key, enter the value of `zero_srf_api_key`.
+If nothing is discovered: *Add integration* → ESPHome → Host = IP of the ESP, port `6053`.
 
-Danach findest du alle Entitäten unter Geräte & Dienste → ESPHome → **Zero SRF**. Ein Bereich (z. B.
-„Garage“) lässt sich am Gerät zuweisen; die Entity-IDs bekommen dann ggf. den Bereich als Präfix.
+Afterwards you find all entities under Devices & services → ESPHome → **Zero SRF**. You can assign an area
+(e.g. "Garage") to the device; the entity IDs may then get the area as a prefix.
 
-## 7. Kein Web-Interface
+## 7. No web interface
 
-Die Konfiguration enthält bewusst **keinen** `web_server`. Er wäre im LAN ohne Passwort und unverschlüsselt
-erreichbar. Logs gibt es über die verschlüsselte API (Device Builder → *Logs*) und
+The configuration deliberately contains **no** `web_server`. It would be reachable on the LAN without a
+password and unencrypted. Logs are available through the encrypted API (Device Builder → *Logs*) and
 `esphome logs zero-srf.yaml`.
 
-Nur wenn der ESP kein WLAN findet, öffnet er nach ca. einer Minute den Hotspot **„zero-srf Fallback“**
-(Passwort `zero_srf_ap_password`). Darüber stellt `captive_portal` eine Seite zum Eintragen des WLANs und
-für ein Firmware-Update bereit. Sobald das WLAN wieder geht, ist auch diese Seite weg.
+Only if the ESP finds no WiFi does it open the hotspot **"zero-srf Fallback"** after about a minute (password
+`zero_srf_ap_password`). There, `captive_portal` serves a page for entering the WiFi credentials and for a
+firmware update. As soon as the WiFi works again, this page is gone too.
 
-Wer das Web-Interface trotzdem zum Debuggen braucht, kann es vorübergehend ergänzen:
+If you still need the web interface for debugging, you can add it temporarily:
 ```yaml
 web_server:
   port: 80
@@ -120,9 +123,9 @@ web_server:
 
 ## 8. Updates
 
-Neue Version kopieren (gleiche Wege wie oben), dann *Install → Wirelessly*. Die Kopplung mit dem Bike bleibt
-erhalten (Bonds liegen im NVS des ESP). Gespeicherte Werte ebenfalls.
+Copy the new version (same ways as above), then *Install → Wirelessly*. The pairing with the bike is kept
+(bonds are stored in the NVS of the ESP). So are the stored values.
 
-## 9. Weiter
+## 9. Next
 
 → [PAIRING.md](PAIRING.md)

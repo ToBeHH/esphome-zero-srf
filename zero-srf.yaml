@@ -1,30 +1,30 @@
 # =====================================================================================
 #  Zero SR/F (MY2024, Cypher III / Gen3) -> Home Assistant (native ESPHome-API)
-#  ESP32 D1 Mini (WROOM-32) als BLE-Client in der Garage, Dauerstrom.
+#  ESP32 D1 Mini (WROOM-32) as a BLE client in the garage, permanently powered.
 #
-#  Funktion:
-#   * verbindet sich per BLE (Telit "Terminal I/O", Service 0xFEFB) mit dem Bike,
-#     sobald es in Reichweite ist und Bluetooth aktiv ist (Zuendung an / Laden)
-#   * liest Status (SoC, Stecker, Laden, Ladeleistung, Restzeit, VIN, Modell) und
-#     Live-Daten (Odometer, Geschwindigkeit, Neigung, ...) alle ${poll_interval}
-#   * WS2812-LED: gruen = verbunden (pulsierend = laedt), blau = Verbindungsaufbau,
-#     lila blinkend = Pairing-Code eingeben, rot blinkend = Fehler, orange = SoC niedrig
-#   * alles ueber die ESPHome-Integration in HA; letzte Werte bleiben ueber Neustarts erhalten
-#   * umfangreiche Debug-Entitaeten, Rohpakete optional als HA-Event "esphome.zero_srf_packet"
+#  What it does:
+#   * connects to the bike via BLE (Telit "Terminal I/O", service 0xFEFB) as soon as
+#     it is in range and its Bluetooth is active (ignition on / charging)
+#   * reads status (SoC, plug, charging, charge power, time remaining, VIN, model) and
+#     live data (odometer, speed, lean angle, ...) every ${poll_interval}
+#   * WS2812 LED: green = connected (pulsing = charging), blue = connecting,
+#     purple blinking = enter pairing code, red blinking = error, orange = low SoC
+#   * everything goes through the ESPHome integration in HA; last values survive restarts
+#   * extensive debug entities, raw packets optionally as HA event "esphome.zero_srf_packet"
 #
-#  Doku: README.md und docs/ im Repository (Installation, Pairing, Debugging, Protokoll)
+#  Docs: README.md and docs/ in the repository (installation, pairing, debugging, protocol)
 # =====================================================================================
 
 substitutions:
   name: zero-srf
   friendly_name: Zero SRF
-  # D1 Mini ESP32: Pin-Position "D4" = GPIO16, "D2" = GPIO21 (Wemos RGB-LED-Shield). Bei Bedarf anpassen.
+  # D1 Mini ESP32: pin position "D4" = GPIO16, "D2" = GPIO21 (Wemos RGB LED shield). Adjust if needed.
   led_pin: GPIO16
   led_brightness: "0.45"   # 0.0 - 1.0
   led_low_soc: "20"
   poll_interval: 5s
-  # Optional: feste MAC der eigenen Zero (Telit-OUI 00:80:25:..). Ohne Eintrag lernt der ESP
-  # die Adresse im Kopplungsmodus. Zum Aktivieren beide Zeilen (hier und bei zero_ble) einkommentieren.
+  # Optional: fixed MAC of your own Zero (Telit OUI 00:80:25:..). Without it, the ESP learns
+  # the address in learn mode. To enable, uncomment both lines (here and under zero_ble).
   # bike_mac: "00:80:25:AA:BB:CC"
 
 esphome:
@@ -47,7 +47,7 @@ esp32:
   framework:
     type: esp-idf
     advanced:
-      # Empfehlungen aus dem Boot-Log (ESP32-D0WD-V3, Chip rev 3.1)
+      # Recommendations from the boot log (ESP32-D0WD-V3, chip rev 3.1)
       flash_chip: generic
       minimum_chip_revision: "3.1"
       sram1_as_iram: true
@@ -77,47 +77,47 @@ wifi:
     ssid: "${name} Fallback"
     password: !secret zero_srf_ap_password
 
-# Nur aktiv, wenn das WLAN nicht erreichbar ist und der ESP den Fallback-AP oeffnet
+# Only active when the WiFi is unreachable and the ESP opens the fallback AP
 captive_portal:
 
-# Heap-Ueberwachung (BLE + WLAN + API brauchen RAM)
+# Heap monitoring (BLE + WiFi + API need RAM)
 debug:
   update_interval: 60s
 
 ota:
   - platform: esphome
-    encryption: {}            # nutzt denselben Schluessel wie die API
+    encryption: {}            # uses the same key as the API
 
-# Kein web_server: Die Web-Oberflaeche waere im LAN unverschluesselt und ohne
-# Passwort erreichbar. Logs gibt es ueber die verschluesselte API (ESPHome Device
-# Builder -> Logs). Im Fallback-AP-Modus stellt captive_portal eine eigene Seite
-# zum Einrichten des WLANs bereit - nur solange der AP aktiv ist.
+# No web_server: the web UI would be reachable on the LAN unencrypted and without
+# a password. Logs are available through the encrypted API (ESPHome Device
+# Builder -> Logs). In fallback AP mode, captive_portal serves its own page for
+# setting up the WiFi - only while the AP is active.
 
-# Native ESPHome-API zu Home Assistant (kein MQTT-Broker noetig)
+# Native ESPHome API to Home Assistant (no MQTT broker needed)
 api:
   encryption:
     key: !secret zero_srf_api_key
-  # Standard waere: Neustart, wenn HA 15 min nicht verbunden ist -> wuerde eine
-  # laufende BLE-Verbindung zum Bike abbrechen. Deshalb abgeschaltet.
+  # The default is to reboot if HA has not been connected for 15 min -> that would drop
+  # an active BLE connection to the bike. Therefore disabled.
   reboot_timeout: 0s
 
 # ------------------------------------------------------------------------------------
 # Bluetooth
 # ------------------------------------------------------------------------------------
 esp32_ble:
-  # Das Dash zeigt beim Pairing einen 6-stelligen Code, der ESP gibt ihn ein -> Keyboard only
+  # During pairing the dash shows a 6-digit code and the ESP enters it -> keyboard only
   io_capability: keyboard_only
   auth_req_mode: sc_mitm_bond
   max_connections: 1
 
 esp32_ble_tracker:
   scan_parameters:
-    active: true        # Scan-Response noetig fuer den Geraetenamen "Zero_XXXXX"
+    active: true        # scan response needed for the device name "Zero_XXXXX"
     continuous: true
 
 ble_client:
   - id: zero_client
-    # Platzhalter - die echte Adresse wird im Lernmodus ermittelt und im Flash gespeichert
+    # Placeholder - the real address is determined in learn mode and stored in flash
     mac_address: "00:00:00:00:00:00"
     auto_connect: true
 
@@ -130,15 +130,15 @@ zero_ble:
   chunk_delay: 30ms
   security_level: mitm          # none | encrypt | no_mitm | mitm
   security_timeout: 45s
-  name_prefix: "ZERO_"          # Vergleich ohne Gross-/Kleinschreibung
+  name_prefix: "ZERO_"          # case-insensitive comparison
   learn_timeout: 5min
-  mask_sensitive: true          # Passcode-Feld im Status-Paket nicht loggen/publizieren
-  idle_release: 0s              # z.B. 15min: BLE freigeben, wenn das Bike nicht laedt
+  mask_sensitive: true          # never log/publish the passcode field of the status packet
+  idle_release: 0s              # e.g. 15min: release BLE when the bike is not charging
   reconnect_holdoff: 10min
   gatt_dump: true
-  restore_values: true          # SoC, km, Ladeziel, VIN, Modell im Flash -> nach ESP-Neustart sofort in HA
-  # bike_mac: ${bike_mac}        # feste Adresse statt Lernmodus
-  write_mtu_char: false         # ZeroLogs schreibt Char 09 nicht (auf diesem Bike verifiziert)
+  restore_values: true          # SoC, km, charge target, VIN, model in flash -> in HA right after an ESP restart
+  # bike_mac: ${bike_mac}        # fixed address instead of learn mode
+  write_mtu_char: false         # ZeroLogs does not write char 09 (verified on this bike)
   on_packet:
     - if:
         condition:
@@ -160,75 +160,75 @@ zero_ble:
                   return s;
 
 # ------------------------------------------------------------------------------------
-# Entitaeten
+# Entities
 # ------------------------------------------------------------------------------------
 sensor:
   - platform: zero_ble
     zero_ble_id: zero
     state_of_charge:
-      name: "Batterie"
+      name: "Battery"
       filters:
         - delta: 0.5
     charge_power:
-      name: "Ladeleistung"
+      name: "Charge power"
       filters:
         - delta: 50
     charge_time_remaining:
-      name: "Restladezeit"
+      name: "Charge time remaining"
       filters:
         - delta: 1
     odometer:
-      name: "Kilometerstand"
+      name: "Odometer"
       filters:
         - delta: 0.1
     speed:
-      name: "Geschwindigkeit"
+      name: "Speed"
       filters:
         - delta: 0.5
     lean_angle:
-      name: "Neigung"
+      name: "Lean angle"
       disabled_by_default: true
       filters:
         - delta: 1
     charge_target:
-      name: "Ladeziel"
+      name: "Charge target"
     energy_consumed_raw:
-      name: "Energie verbraucht (roh)"
+      name: "Energy consumed (raw)"
       disabled_by_default: true
       filters:
         - delta: 1
     consumption_raw:
-      name: "Verbrauch (roh)"
+      name: "Consumption (raw)"
       disabled_by_default: true
       filters:
         - delta: 1
     power_raw:
-      name: "Leistung (roh)"
+      name: "Power (raw)"
       disabled_by_default: true
       filters:
         - delta: 1
     torque_raw:
-      name: "Drehmoment (roh)"
+      name: "Torque (raw)"
       disabled_by_default: true
       filters:
         - delta: 1
     regen_raw:
-      name: "Rekuperation (roh)"
+      name: "Regen (raw)"
       disabled_by_default: true
       filters:
         - delta: 1
     regen_brake_raw:
-      name: "Rekuperation Bremse (roh)"
+      name: "Brake regen (raw)"
       disabled_by_default: true
       filters:
         - delta: 1
     latitude:
-      name: "Breitengrad"
+      name: "Latitude"
       disabled_by_default: true
       filters:
         - delta: 0.00005
     longitude:
-      name: "Laengengrad"
+      name: "Longitude"
       disabled_by_default: true
       filters:
         - delta: 0.00005
@@ -239,90 +239,90 @@ sensor:
     frames_ok:
       name: "Debug Frames OK"
     crc_errors:
-      name: "Debug CRC-Fehler"
+      name: "Debug CRC errors"
     resyncs:
       name: "Debug Resyncs"
     remote_credits:
-      name: "Debug Credits Bike"
+      name: "Debug Bike credits"
       disabled_by_default: true
     local_credits:
-      name: "Debug Credits ESP"
+      name: "Debug ESP credits"
       disabled_by_default: true
     last_packet_age:
-      name: "Debug Letztes Paket vor"
+      name: "Debug Last packet age"
       disabled_by_default: true
     connection_count:
-      name: "Debug Verbindungen"
+      name: "Debug Connections"
     bond_count:
-      name: "Debug Bonds im ESP"
+      name: "Debug Bonds on ESP"
 
   - platform: wifi_signal
-    name: "WLAN Signal"
+    name: "WiFi signal"
     update_interval: 120s
     entity_category: diagnostic
   - platform: uptime
-    name: "Laufzeit"
+    name: "Uptime"
     update_interval: 300s
     entity_category: diagnostic
   - platform: internal_temperature
-    name: "ESP Temperatur"
+    name: "ESP temperature"
     update_interval: 300s
     entity_category: diagnostic
   - platform: debug
     free:
-      name: "Debug Freier Heap"
+      name: "Debug Free heap"
     block:
-      name: "Debug Groesster Heap-Block"
+      name: "Debug Largest heap block"
 
 binary_sensor:
   - platform: zero_ble
     zero_ble_id: zero
     connected:
-      name: "Bike verbunden"
+      name: "Bike connected"
     charging:
-      name: "Laedt"
+      name: "Charging"
     plugged_in:
-      name: "Ladestecker"
+      name: "Plugged in"
     ready:
-      name: "Fahrbereit"
+      name: "Ready to ride"
     passkey_pending:
-      name: "Pairing wartet auf Code"
+      name: "Pairing waiting for code"
     bonded:
-      name: "Debug Bond aktiv"
+      name: "Debug Bond active"
 
 text_sensor:
   - platform: zero_ble
     zero_ble_id: zero
     link_state:
-      name: "BLE Status"
+      name: "BLE status"
     last_event:
-      name: "Letztes Ereignis"
+      name: "Last event"
     vin:
       name: "VIN"
     model:
-      name: "Modell"
+      name: "Model"
     protocol_version:
-      name: "Protokollversion"
+      name: "Protocol version"
     bike_address:
       name: "Bike MAC"
     last_packet:
-      name: "Debug Letztes Paket"
+      name: "Debug Last packet"
     packet_stats:
-      name: "Debug Paketstatistik"
+      name: "Debug Packet statistics"
     charge_config:
-      name: "Ladekonfiguration"
+      name: "Charge configuration"
   - platform: wifi_info
     ip_address:
-      name: "IP-Adresse"
+      name: "IP address"
       entity_category: diagnostic
 
 # ------------------------------------------------------------------------------------
-# Bedienung / Debugging
+# Controls / debugging
 # ------------------------------------------------------------------------------------
 switch:
   - platform: template
     id: sw_ble_enabled
-    name: "BLE-Verbindung erlaubt"
+    name: "BLE connection allowed"
     icon: mdi:bluetooth
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
@@ -333,7 +333,7 @@ switch:
 
   - platform: template
     id: sw_learn
-    name: "Kopplungsmodus (Bike suchen)"
+    name: "Learn mode (search for bike)"
     icon: mdi:bluetooth-audio
     lambda: 'return id(zero).is_learn_mode();'
     turn_on_action:
@@ -343,7 +343,7 @@ switch:
 
   - platform: template
     id: sw_hex_dump
-    name: "Debug Hex-Dump im Log"
+    name: "Debug Hex dump in log"
     icon: mdi:code-brackets
     entity_category: config
     optimistic: true
@@ -355,7 +355,7 @@ switch:
 
   - platform: template
     id: sw_raw_events
-    name: "Debug Rohpakete als HA-Event"
+    name: "Debug Raw packets as HA event"
     icon: mdi:upload-network
     entity_category: config
     optimistic: true
@@ -363,7 +363,7 @@ switch:
 
   - platform: template
     id: sw_ext_poll
-    name: "Erweitertes Polling (Ladeziel, Reichweite)"
+    name: "Extended polling (charge target, range)"
     icon: mdi:playlist-plus
     entity_category: config
     optimistic: true
@@ -375,7 +375,7 @@ switch:
 
   - platform: template
     id: sw_led_auto
-    name: "Status-LED automatisch"
+    name: "Status LED automatic"
     icon: mdi:led-on
     entity_category: config
     optimistic: true
@@ -384,7 +384,7 @@ switch:
 text:
   - platform: template
     id: pairing_code
-    name: "Pairing-Code"
+    name: "Pairing code"
     icon: mdi:form-textbox-password
     mode: text
     min_length: 0
@@ -404,7 +404,7 @@ text:
 select:
   - platform: template
     id: sel_packet
-    name: "Debug Pakettyp"
+    name: "Debug Packet type"
     icon: mdi:format-list-numbered
     entity_category: config
     optimistic: true
@@ -428,7 +428,7 @@ select:
 
 button:
   - platform: template
-    name: "Debug Pakettyp abfragen"
+    name: "Debug Request packet type"
     icon: mdi:send
     entity_category: config
     on_press:
@@ -437,45 +437,45 @@ button:
           const uint16_t t = (uint16_t) atoi(opt.c_str());
           id(zero).request_packet(t);
   - platform: template
-    name: "Debug Alle Lese-Pakete abfragen"
+    name: "Debug Request all read packets"
     icon: mdi:radar
     entity_category: config
     on_press:
       - lambda: 'id(zero).probe_all();'
   - platform: template
-    name: "Neu verbinden"
+    name: "Reconnect"
     icon: mdi:bluetooth-connect
     on_press:
       - lambda: 'id(zero).reconnect();'
   - platform: template
-    name: "Pairing bestaetigen (Vergleichscode)"
+    name: "Confirm pairing (comparison code)"
     icon: mdi:check-decagram
     entity_category: config
     on_press:
       - lambda: 'id(zero).confirm_numeric_comparison(true);'
   - platform: template
-    name: "Bond loeschen"
+    name: "Delete bond"
     icon: mdi:link-variant-off
     entity_category: config
     on_press:
       - lambda: 'id(zero).remove_bond();'
   - platform: template
-    name: "Bike vergessen"
+    name: "Forget bike"
     icon: mdi:delete-forever
     entity_category: config
     on_press:
       - lambda: 'id(zero).forget_bike();'
   - platform: restart
-    name: "Neustart"
+    name: "Restart"
     entity_category: config
 
 # ------------------------------------------------------------------------------------
-# Status-LED (1x WS2812)
+# Status LED (1x WS2812)
 # ------------------------------------------------------------------------------------
 light:
   - platform: esp32_rmt_led_strip
     id: status_led
-    name: "Status-LED"
+    name: "Status LED"
     pin: ${led_pin}
     num_leds: 1
     chipset: WS2812
@@ -484,20 +484,20 @@ light:
     restore_mode: ALWAYS_OFF
     effects:
       - pulse:
-          name: "Pulsieren"
+          name: "Pulse"
           transition_length: 1s
           update_interval: 1s
           min_brightness: 10%
           max_brightness: 100%
       - strobe:
-          name: "Blinken"
+          name: "Blink"
           colors:
             - state: true
               duration: 250ms
             - state: false
               duration: 250ms
       - strobe:
-          name: "Langsam blinken"
+          name: "Slow blink"
           colors:
             - state: true
               duration: 500ms
@@ -510,7 +510,7 @@ interval:
       - lambda: |-
           if (!id(sw_led_auto).state) return;
           using esphome::zero_ble::LinkState;
-          // mode: 0 aus, 1 blau puls, 2 lila blink, 3 gruen, 4 gruen puls, 5 rot blink, 6 orange, 7 cyan blink
+          // mode: 0 off, 1 blue pulse, 2 purple blink, 3 green, 4 green pulse, 5 red blink, 6 orange, 7 cyan blink
           int mode = 0;
           const LinkState st = id(zero).get_link_state();
           switch (st) {
@@ -545,13 +545,13 @@ interval:
           float r = 0, g = 0, b = 0;
           const char *effect = "None";
           switch (mode) {
-            case 1: b = 1.0f; effect = "Pulsieren"; break;
-            case 2: r = 0.6f; b = 1.0f; effect = "Blinken"; break;
+            case 1: b = 1.0f; effect = "Pulse"; break;
+            case 2: r = 0.6f; b = 1.0f; effect = "Blink"; break;
             case 3: g = 1.0f; break;
-            case 4: g = 1.0f; effect = "Pulsieren"; break;
-            case 5: r = 1.0f; effect = "Langsam blinken"; break;
+            case 4: g = 1.0f; effect = "Pulse"; break;
+            case 5: r = 1.0f; effect = "Slow blink"; break;
             case 6: r = 1.0f; g = 0.35f; break;
-            case 7: g = 0.8f; b = 1.0f; effect = "Langsam blinken"; break;
+            case 7: g = 0.8f; b = 1.0f; effect = "Slow blink"; break;
           }
           auto call = id(status_led).turn_on();
           call.set_rgb(r, g, b);

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" viewBox="0 0 760 360" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+  <title id="title">Wiring of the status LED</title>
+  <desc id="desc">ESP32 D1 Mini to one WS2812B LED: 5V to VDD, GND to GND, IO16 through a 330 ohm resistor to DIN. A 100 nF capacitor sits between VDD and GND at the LED. DOUT is not connected.</desc>
+
+  <!-- fixed white background keeps the diagram readable in dark mode -->
+  <rect width="760" height="360" rx="8" fill="#ffffff"/>
+
+  <!-- ESP32 board -->
+  <rect x="30" y="50" width="200" height="260" rx="8" fill="#e8eef7" stroke="#2b4a78" stroke-width="2"/>
+  <text x="130" y="38" text-anchor="middle" font-size="16" font-weight="bold" fill="#111111">ESP32 D1 Mini</text>
+  <g font-size="15" fill="#111111" text-anchor="end">
+    <text x="214" y="105">5V / VCC</text>
+    <text x="214" y="185">GND</text>
+    <text x="214" y="265">IO16 (GPIO16)</text>
+  </g>
+
+  <!-- LED module -->
+  <rect x="530" y="50" width="160" height="260" rx="8" fill="#eef7e8" stroke="#3d6b2b" stroke-width="2"/>
+  <text x="610" y="38" text-anchor="middle" font-size="16" font-weight="bold" fill="#111111">WS2812B LED</text>
+  <g font-size="15" fill="#111111">
+    <text x="546" y="105">VDD (5V)</text>
+    <text x="546" y="185">GND (VSS)</text>
+    <text x="546" y="265">DIN</text>
+    <text x="674" y="225" text-anchor="end">DOUT</text>
+  </g>
+
+  <!-- unused data output -->
+  <path d="M690 220 H712" stroke="#777777" stroke-width="3" fill="none"/>
+  <path d="M706 214 l12 12 m0 -12 l-12 12" stroke="#777777" stroke-width="2" fill="none"/>
+  <text x="716" y="246" text-anchor="middle" font-size="13" fill="#555555">n.c.</text>
+
+  <!-- wires -->
+  <path d="M230 100 H530" stroke="#c62828" stroke-width="3" fill="none"/>
+  <path d="M230 180 H530" stroke="#222222" stroke-width="3" fill="none"/>
+  <path d="M230 260 H300 M390 260 H530" stroke="#1565c0" stroke-width="3" fill="none"/>
+
+  <!-- series resistor in the data line -->
+  <rect x="300" y="248" width="90" height="24" fill="#ffffff" stroke="#1565c0" stroke-width="3"/>
+  <text x="345" y="238" text-anchor="middle" font-size="14" fill="#111111">R 330 Ω</text>
+
+  <!-- capacitor between VDD and GND, close to the LED -->
+  <path d="M470 100 V133 M470 147 V180" stroke="#222222" stroke-width="2" fill="none"/>
+  <path d="M452 133 H488 M452 147 H488" stroke="#222222" stroke-width="4" fill="none"/>
+  <text x="442" y="145" text-anchor="end" font-size="14" fill="#111111">C 100 nF</text>
+
+  <!-- junctions -->
+  <circle cx="470" cy="100" r="5" fill="#222222"/>
+  <circle cx="470" cy="180" r="5" fill="#222222"/>
+
+  <!-- connection points -->
+  <g fill="#ffffff" stroke="#111111" stroke-width="2">
+    <circle cx="230" cy="100" r="5"/>
+    <circle cx="230" cy="180" r="5"/>
+    <circle cx="230" cy="260" r="5"/>
+    <circle cx="530" cy="100" r="5"/>
+    <circle cx="530" cy="180" r="5"/>
+    <circle cx="530" cy="260" r="5"/>
+  </g>
+
+  <text x="130" y="338" text-anchor="middle" font-size="14" fill="#111111">⚡ USB 5 V</text>
+</svg>
