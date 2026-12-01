@@ -73,7 +73,7 @@ zero_srf/test/test_protocol.cpp      host unit test for the protocol
 examples/home-assistant/             automations and dashboard card
 tools/                               deploy script, log capture
 docs/                                documentation
-.github/                             CI (unit test + ESPHome config check), issue templates
+.github/                             CI (unit test, ESPHome config check, firmware build), issue templates
 ```
 
 ## Requirements
@@ -103,15 +103,14 @@ docs/                                documentation
 
 1. For larger changes, please open an issue first so we can agree on the approach.
 2. Fork the repository, create a branch and open a pull request against `main`.
-3. Run the same checks as CI. `esphome config` needs a `secrets.yaml`: copy
-   [`secrets.yaml.example`](secrets.yaml.example) and fill in a generated API key.
+3. Run the same checks as CI, which runs all of them on every pull request. ESPHome needs a `secrets.yaml`:
+   copy [`secrets.yaml.example`](secrets.yaml.example) and fill in a generated API key.
    ```bash
    (cd zero_srf/test && g++ -std=c++17 -Wall -Wextra -Werror -I../components/zero_ble test_protocol.cpp -o test_protocol && ./test_protocol)
    esphome config zero-srf.yaml
+   esphome compile zero-srf.yaml
    ```
-4. If you change C++ or Python code, also run `esphome compile zero-srf.yaml`: CI only compiles the firmware
-   after a merge to `main`.
-5. In the pull request, say what you tested, and on which bike and board.
+4. In the pull request, say what you tested, and on which bike and board.
 
 ### Guidelines
 

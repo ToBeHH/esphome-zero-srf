@@ -92,7 +92,8 @@ cd zero_srf/test
 g++ -std=c++17 -Wall -Wextra -I../components/zero_ble test_protocol.cpp -o test_protocol && ./test_protocol
 ```
 
-CI (`.github/workflows/ci.yml`) runs the test and validates `zero-srf.yaml` with `esphome config`.
+On every pull request and every push to `main`, CI (`.github/workflows/ci.yml`) runs the test, validates
+`zero-srf.yaml` with `esphome config` and builds the firmware with `esphome compile`.
 
 ## Capturing Bluetooth traffic on the phone (advanced)
 

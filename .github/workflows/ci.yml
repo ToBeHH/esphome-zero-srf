@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # Other branches are checked through their pull request, so nothing runs twice.
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -37,18 +39,16 @@ jobs:
 
   esphome-compile:
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Skipped if one of these fails, and GitHub counts a skipped job as passed.
+    # So all three jobs must be required checks on main.
     needs: [unit-test, esphome-config]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: actions/cache@v4
-        with:
-          path: ~/.platformio
-          key: pio-${{ runner.os }}-${{ hashFiles('zero-srf.yaml') }}
-      - run: pip install "esphome>=2026.11"
+      - name: Install ESPHome
+        run: pip install "esphome>=2026.11"
       - name: Dummy secrets
         run: |
           {
