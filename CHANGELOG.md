@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 – 2026-12-01
 * CI now also builds the firmware on pull requests, not only after a merge to `main`. Pushes to other branches
   are checked once a pull request is open. Removed a cache step that never saved anything.
 * Added a wiring guide with diagram for the optional status LED, an AI transparency notice and contribution
