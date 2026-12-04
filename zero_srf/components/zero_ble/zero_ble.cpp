@@ -538,6 +538,7 @@ void ZeroBLE::reset_session_() {
   this->inflight_type_ = 0;
   this->last_request_type_ = 0;
   this->poll_index_ = 0;
+  this->declined_types_ = 0;
   this->manual_queue_.clear();
   this->connected_since_ms_ = 0;
   PUBLISH_STATE(this->remote_credits_sensor_, 0.0f);
@@ -989,7 +990,10 @@ void ZeroBLE::handle_packet_(uint16_t type, uint16_t counter, const uint8_t *pay
                resend_count, MAX_RESENDS);
       this->send_request_(this->last_request_type_);
     } else {
-      this->event_("Bike keeps requesting a resend for type %u - giving up", this->last_request_type_);
+      const uint16_t t = this->last_request_type_;
+      if (t < 32)
+        this->declined_types_ |= 1u << t;
+      this->event_("Bike keeps requesting a resend for type %u - giving up, not polled again until reconnect", t);
       this->inflight_type_ = 0;
       resend_count = 0;
     }
@@ -1239,13 +1243,20 @@ void ZeroBLE::poll_tick_() {
   static constexpr uint16_t EXT_CYCLE[] = {PKT_STATUS, PKT_LIVE_DATA, PKT_CHARGE_CONFIG, PKT_RANGE_ESTIMATION};
   const uint16_t *cycle = this->extended_polling_ ? EXT_CYCLE : BASE_CYCLE;
   const uint8_t cycle_len = this->extended_polling_ ? 4 : 2;
+  if (this->poll_index_ >= cycle_len)
+    this->poll_index_ = 0;
   if (this->poll_index_ == 0) {
     if (this->last_poll_ms_ != 0 && now - this->last_poll_ms_ < this->poll_interval_ms_)
       return;
     this->last_poll_ms_ = now;
   }
-  if (this->poll_index_ >= cycle_len)
+  // skip types the bike declined during this connection (e.g. 27 on the 2024 SR/F)
+  while (this->poll_index_ < cycle_len && this->is_declined_(cycle[this->poll_index_]))
+    this->poll_index_++;
+  if (this->poll_index_ >= cycle_len) {
     this->poll_index_ = 0;
+    return;
+  }
   const uint16_t t = cycle[this->poll_index_];
   this->poll_index_ = (this->poll_index_ + 1) % cycle_len;
   this->send_request_(t);

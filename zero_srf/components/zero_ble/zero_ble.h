@@ -323,6 +323,9 @@ class ZeroBLE : public Component, public ble_client::BLEClientNode, public espbt
   uint32_t inflight_since_ms_{0};
   uint16_t last_request_type_{0};
   uint8_t poll_index_{0};
+  // bit n set: the bike answered type n only with RESEND (not implemented) -> not polled until reconnect
+  uint32_t declined_types_{0};
+  bool is_declined_(uint16_t t) const { return t < 32 && (this->declined_types_ >> t) & 1u; }
   uint32_t last_poll_ms_{0};
   std::vector<uint16_t> manual_queue_;
   uint32_t last_rssi_read_ms_{0};

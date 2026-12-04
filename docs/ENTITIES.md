@@ -19,7 +19,7 @@ that they are available again immediately after an ESP restart.
 | Charge power | W | Status | Charge power reported by the bike (resolution 100 W) |
 | Charge time remaining | min | Status | Time to the **charge target** as estimated by the bike – the same value as in the Zero app |
 | Range | km | computed | Estimated remaining range, computed from the state of charge the same way as the Zero app (see [Range](#range)) |
-| Charge target | % | Charge config (type 27) | Configured charge target; only with the **"Extended polling"** switch |
+| Charge target | % | Charge config (type 27) | Configured charge target; only with the **"Extended polling"** switch. Stays empty on bikes that do not answer type 27, e.g. the 2024 SR/F (see [PROTOCOL.md](PROTOCOL.md#type-27--chargeconfig--6-bytes)) |
 | Charge configuration | text | Charge config | Raw values (active, storage mode, target, overcharge, recurring, override) |
 | Odometer | km | LiveData (type 22) | Odometer |
 | Ready to ride | on/off | Status | The bike is switched on/ready to ride (byte from ZeroBLE, meaning not yet confirmed on the bike) |

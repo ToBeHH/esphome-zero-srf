@@ -8,6 +8,9 @@
 * Protocol notes from [#2](https://github.com/ToBeHH/esphome-zero-srf/issues/2): layout of type 23, types 4/5
   are not implemented on Gen3, no separate Power Tank values over BLE, LiveData bytes 16–17 are battery power
   in whole kW.
+* A packet type the bike declines (only RESEND, even after two resends) is no longer polled again until the
+  next connection. The 2024 SR/F (protocol 29.0.0) does this for type 27 (ChargeConfig), so "Charge target"
+  stays empty there. Confirmed on that bike: it sends the same type 23 factors as firmware r30/r46.
 * Fixed: `zero-srf.yaml` still reported project version 0.4.0 to Home Assistant; now 0.5.0.
 
 ## 0.5.0 – 2026-12-01

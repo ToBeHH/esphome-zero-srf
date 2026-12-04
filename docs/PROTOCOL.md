@@ -51,8 +51,8 @@ F1 F2 F4 F8 | u32 blocks | u16 type | u16 counter | payload (padded to 4 bytes) 
 | 10–13 | DashStats, ControlUnits, ErrorCodes, FactoryModes | read | hex only | layout unknown |
 | 16, 18 | DisplayConfig, ModeConfig | read | hex only | layout unknown |
 | 22 | LiveData | read | yes | V (odometer plausible) |
-| 23 | RangeEstimation | read | yes, see below | S (fixed factors, from firmware analysis) |
-| 27 | ChargeConfig | read | yes | S |
+| 23 | RangeEstimation | read | yes, see below | V (2024 SR/F, protocol 29.0.0: same factors as firmware r30/r46) |
+| 27 | ChargeConfig | read | yes | S; the 2024 SR/F (protocol 29.0.0) replies with type 2 (RESEND) only, see below |
 | 32 | FeatureConfig | read | hex only | layout unknown |
 
 All other types (writing modes, charge schedule, time, navigation, firmware …) are **not reachable** in the
@@ -94,6 +94,9 @@ code: `request_packet()` rejects everything outside this list.
 Not a range reading, but 15 fixed factors built into the MBB firmware (the same in firmware r30 and r46):
 `B3 6D 87 5A 78 64 5A 50 64 5A 5A 5F 64 64 5A`
 
+A 2024 SR/F with protocol 29.0.0 sends exactly these bytes, followed by one padding byte `FF` (16 bytes in
+the frame).
+
 | Byte | Content |
 |---|---|
 | 0–4 | route range in miles: city 179, highway 109, city/highway 135, freeway 90, city/freeway 120 |
@@ -112,14 +115,21 @@ figures, which match these values.
 
 `[0]` active · `[1]` storage mode · `[2]` charge target % · `[3]` overcharge · `[4]` recurring · `[5]` override
 
+A 2024 SR/F with protocol 29.0.0 does not implement this type: it replies to every request with type 2
+(RESEND), empty body, like types 4/5. After the request and two resends the ESP gives up (event "Bike keeps
+requesting a resend for type 27 - giving up …") and leaves the type out of the poll cycle until the next
+connection. "Charge target" and "Charge configuration" then stay empty. The same applies to any other
+polled type the bike declines.
+
 ## Open questions
 
 * ~~Separate values for the main battery and the Power Tank~~ – not available over BLE, only on the CAN bus
   ([#2](https://github.com/ToBeHH/esphome-zero-srf/issues/2))
 * Meaning of `b51`, `b52`, `b56` in the status packet
 * Scale of the "(raw)" values in LiveData
-* Whether the 2024 SR/F sends the same RangeEstimation (23) factors as firmware r30/r46 (the log says so
-  with "Extended polling" on)
+* ~~Whether the 2024 SR/F sends the same RangeEstimation (23) factors as firmware r30/r46~~ – yes, identical
+* Which bikes/firmware versions still answer type 27 (ChargeConfig); the 2024 SR/F with protocol 29.0.0
+  does not
 * Sign of the battery power in LiveData (charging vs. riding)
 
 Contributions with hex dumps are welcome, see

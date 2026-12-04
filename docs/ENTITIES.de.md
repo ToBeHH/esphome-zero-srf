@@ -20,7 +20,7 @@ Batterie, Kilometerstand, Ladeziel, VIN und Modell speichert der ESP zusätzlich
 | Charge power | W | Status | vom Bike gemeldete Ladeleistung (Auflösung 100 W) |
 | Charge time remaining | min | Status | vom Bike geschätzte Zeit bis zum **Ladeziel** – derselbe Wert wie in der Zero-App |
 | Range | km | berechnet | geschätzte Restreichweite, aus dem Ladestand berechnet wie in der Zero-App (siehe [Reichweite](#reichweite)) |
-| Charge target | % | Ladekonfig (Typ 27) | eingestelltes Ladeziel; nur mit Schalter **„Extended polling“** |
+| Charge target | % | Ladekonfig (Typ 27) | eingestelltes Ladeziel; nur mit Schalter **„Extended polling“**. Bleibt leer bei Bikes, die Typ 27 nicht beantworten, z. B. der SR/F 2024 (siehe [PROTOCOL.de.md](PROTOCOL.de.md#typ-27--chargeconfig--6-byte)) |
 | Charge configuration | Text | Ladekonfig | Rohwerte (aktiv, Lagermodus, Ziel, Overcharge, wiederkehrend, Override) |
 | Odometer | km | LiveData (Typ 22) | Odometer |
 | Ready to ride | an/aus | Status | Bike ist eingeschaltet/fahrbereit (Byte aus ZeroBLE, Bedeutung noch nicht am Bike bestätigt) |
