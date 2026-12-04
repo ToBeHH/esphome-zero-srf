@@ -22,6 +22,8 @@ connection while the bike is charging. An optional WS2812 LED shows the current 
 
 * State of charge (also above 100 % with *Extended Range Charging*), charger plug, charging, charge power,
   charge time remaining, charge target, odometer, ready to ride, VIN, model, protocol version
+* Estimated remaining range, computed like the Zero app (route, ride style, temperature, terrain selectable
+  in Home Assistant)
 * Passkey pairing directly from Home Assistant (text field "Pairing code"), learn mode for the bike address
 * **Read requests only**, from a fixed allow-list – the bike is never reconfigured
 * Last values survive ESP restarts (flash)
@@ -91,7 +93,8 @@ docs/                                documentation
 
 ### What helps most
 
-* **Hex dumps of unknown packets** (e.g. types 4, 5 and 23), for separate Power Tank values or the range. See
+* **Hex dumps of unknown packets** (e.g. types 6, 10–13, 16, 18, 32) and of type 23, to confirm the range
+  factors on more bikes. See
   [Raw data for unknown packets](docs/DEBUGGING.md#raw-data-for-unknown-packets) and use the *Packet layout /
   raw data* issue template.
 * **Reports from other bikes** (model, model year, firmware) and other ESP32 boards, whether it works or not

@@ -22,6 +22,8 @@ Verbindung, solange geladen wird. Eine optionale WS2812-LED zeigt den Zustand an
 
 * Ladestand (auch > 100 % mit *Extended Range Charging*), Ladestecker, Lädt, Ladeleistung, Restladezeit,
   Ladeziel, Kilometerstand, Fahrbereit, VIN, Modell, Protokollversion
+* Geschätzte Restreichweite, berechnet wie in der Zero-App (Strecke, Fahrstil, Temperatur, Gelände in Home
+  Assistant wählbar)
 * Pairing mit Passkey direkt aus Home Assistant (Textfeld „Pairing code“), Lernmodus für die Bike-Adresse
 * **Nur Lese-Anfragen** aus einer festen Allow-List – das Bike wird nie umkonfiguriert
 * Letzte Werte bleiben über ESP-Neustarts erhalten (Flash)
@@ -90,8 +92,8 @@ docs/                                Dokumentation
 
 ### Was am meisten hilft
 
-* **Hex-Dumps unbekannter Pakete** (z. B. Typ 4, 5 und 23), etwa für getrennte Power-Tank-Werte oder die
-  Reichweite. Siehe [Rohdaten für unbekannte Pakete](docs/DEBUGGING.de.md#rohdaten-für-unbekannte-pakete) und
+* **Hex-Dumps unbekannter Pakete** (z. B. Typ 6, 10–13, 16, 18, 32) und von Typ 23, um die
+  Reichweitenfaktoren an weiteren Bikes zu bestätigen. Siehe [Rohdaten für unbekannte Pakete](docs/DEBUGGING.de.md#rohdaten-für-unbekannte-pakete) und
   die Issue-Vorlage *Packet layout / raw data*.
 * **Rückmeldungen von anderen Bikes** (Modell, Modelljahr, Firmware) und anderen ESP32-Boards – ob es
   funktioniert oder nicht

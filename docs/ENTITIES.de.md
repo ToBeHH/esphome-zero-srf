@@ -19,6 +19,7 @@ Batterie, Kilometerstand, Ladeziel, VIN und Modell speichert der ESP zusätzlich
 | Plugged in | an/aus | Status | Ladekabel steckt |
 | Charge power | W | Status | vom Bike gemeldete Ladeleistung (Auflösung 100 W) |
 | Charge time remaining | min | Status | vom Bike geschätzte Zeit bis zum **Ladeziel** – derselbe Wert wie in der Zero-App |
+| Range | km | berechnet | geschätzte Restreichweite, aus dem Ladestand berechnet wie in der Zero-App (siehe [Reichweite](#reichweite)) |
 | Charge target | % | Ladekonfig (Typ 27) | eingestelltes Ladeziel; nur mit Schalter **„Extended polling“** |
 | Charge configuration | Text | Ladekonfig | Rohwerte (aktiv, Lagermodus, Ziel, Overcharge, wiederkehrend, Override) |
 | Odometer | km | LiveData (Typ 22) | Odometer |
@@ -34,11 +35,37 @@ Batterie, Kilometerstand, Ladeziel, VIN und Modell speichert der ESP zusätzlich
 Werte mit **„(raw)“** (Energie verbraucht, Verbrauch, Leistung, Drehmoment, Rekuperation) haben eine
 unbestätigte Skalierung. Sie sind standardmäßig deaktiviert und dienen dem Reverse Engineering.
 
+### Reichweite
+
+Das Bike sendet über BLE keine Reichweite. Die Zero-App berechnet sie aus dem Ladestand und festen Faktoren
+aus der Firmware des Bikes (Pakettyp 23, siehe [PROTOCOL.de.md](PROTOCOL.de.md#typ-23--rangeestimation-15-byte)):
+
+`Reichweite = SoC/100 × Strecke × 100 % (neuer Akku) × Fahrstil × Temperatur × Gelände`
+
+Der ESP rechnet genauso. Strecke, Fahrstil, Temperatur und Gelände sind Einstellungen in der App und hier
+deshalb **Select**-Entitäten (Kategorie *Konfiguration*, bleiben über Neustarts erhalten):
+
+| Entität | Optionen (Faktor) |
+|---|---|
+| Range route | City (179 mi), Highway (109 mi), **City/Highway (135 mi)**, Freeway (90 mi), City/Freeway (120 mi) |
+| Range ride style | **Conservative (100 %)**, Aggressive (90 %) |
+| Range temperature | Cold (90 %), **Mild (95 %)**, Warm (100 %) |
+| Range terrain | **Flat (100 %)**, Hill (90 %) |
+
+Fett = Voreinstellung. Beispiel: 80 % SoC, City/Highway, Conservative, Mild, Flat → 0,8 × 135 × 0,95 =
+102,6 mi ≈ 165 km. Die Reichweite wird in km gemeldet; Home Assistant rechnet bei Meilen-Einheiten um.
+
+Die Faktoren sind fest eingebaut. Mit **„Extended polling“** liest der ESP sie zusätzlich vom Bike (Typ 23)
+und verwendet diese; das Log zeigt, ob sie mit den eingebauten Werten übereinstimmen. Die Schätzung folgt dem
+Ladestand des Gesamtsystems und schließt einen Power Tank also ein, kennt aber deine Fahrweise nicht – sie ist
+so grob wie die Angabe in der App.
+
 ### Zwei Akkus (Power Tank)
 
-Das Statuspaket enthält **einen** Ladestand für das ganze System. Getrennte Werte für Hauptakku und
-Power Tank stecken vermutlich in den Paketen 4 (*PowerPack*) und 5 (*BatteryStatus*), deren Aufbau noch
-unbekannt ist. Hex-Dumps davon helfen – siehe [DEBUGGING.de.md](DEBUGGING.de.md).
+Das Bike sendet über BLE nur zusammengefasste Werte. Die Firmware verwaltet intern bis zu 6 Akkupacks (der
+Power Tank ist einer davon), fasst aber jeden gesendeten Wert über alle Packs zusammen. Die Pakete 4
+(*PowerPack*) und 5 (*BatteryStatus*) sind bei Gen3 nicht implementiert (das Bike antwortet mit einer
+Resend-Anforderung). Werte je Pack gibt es nur auf dem CAN-Bus.
 
 ## Bedienung
 
@@ -48,7 +75,8 @@ unbekannt ist. Hex-Dumps davon helfen – siehe [DEBUGGING.de.md](DEBUGGING.de.m
 | Learn mode (search for bike) | Schalter | Bike-Adresse lernen (5 min) |
 | Pairing code | Text | 6-stelliger Passkey vom Dash |
 | Confirm pairing (comparison code) | Button | Numeric Comparison bestätigen |
-| Extended polling (charge target, range) | Schalter | zusätzlich Typ 27 und 23 abfragen |
+| Extended polling (charge target, range) | Schalter | zusätzlich Typ 27 und 23 abfragen (Ladeziel, Reichweitenfaktoren vom Bike) |
+| Range route, Range ride style, Range temperature, Range terrain | Select | Einstellungen für die [Reichweite](#reichweite) |
 | Status LED automatic | Schalter | aus = LED frei über `light.zero_srf_status_led` steuerbar |
 | Reconnect | Button | Verbindung neu aufbauen, Pairing-Sperre aufheben |
 | Delete bond | Button | Kopplungsschlüssel im ESP löschen (Adresse bleibt) |

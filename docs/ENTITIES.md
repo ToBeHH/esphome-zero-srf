@@ -18,6 +18,7 @@ that they are available again immediately after an ESP restart.
 | Plugged in | on/off | Status | The charging cable is plugged in |
 | Charge power | W | Status | Charge power reported by the bike (resolution 100 W) |
 | Charge time remaining | min | Status | Time to the **charge target** as estimated by the bike – the same value as in the Zero app |
+| Range | km | computed | Estimated remaining range, computed from the state of charge the same way as the Zero app (see [Range](#range)) |
 | Charge target | % | Charge config (type 27) | Configured charge target; only with the **"Extended polling"** switch |
 | Charge configuration | text | Charge config | Raw values (active, storage mode, target, overcharge, recurring, override) |
 | Odometer | km | LiveData (type 22) | Odometer |
@@ -33,11 +34,37 @@ that they are available again immediately after an ESP restart.
 Values marked **"(raw)"** (energy consumed, consumption, power, torque, regen, brake regen) have an
 unconfirmed scale. They are disabled by default and serve reverse engineering.
 
+### Range
+
+The bike does not send a range over BLE. The Zero app computes it from the state of charge and fixed factors
+built into the bike's firmware (packet type 23, see [PROTOCOL.md](PROTOCOL.md#type-23--rangeestimation-15-bytes)):
+
+`range = SoC/100 × route × 100 % (new battery) × ride style × temperature × terrain`
+
+The ESP does the same. Route, ride style, temperature and terrain are settings in the app, so they are
+**select** entities here (category *config*, kept across restarts):
+
+| Entity | Options (factor) |
+|---|---|
+| Range route | City (179 mi), Highway (109 mi), **City/Highway (135 mi)**, Freeway (90 mi), City/Freeway (120 mi) |
+| Range ride style | **Conservative (100 %)**, Aggressive (90 %) |
+| Range temperature | Cold (90 %), **Mild (95 %)**, Warm (100 %) |
+| Range terrain | **Flat (100 %)**, Hill (90 %) |
+
+Defaults in bold. Example: 80 % SoC, City/Highway, Conservative, Mild, Flat → 0.8 × 135 × 0.95 = 102.6 mi ≈
+165 km. The range is published in km; Home Assistant converts it if your unit system uses miles.
+
+The factors are built in. With **"Extended polling"** on, the ESP also reads them from the bike (type 23) and
+uses those; the log says whether they match the built-in values. The estimate follows the state of charge
+of the whole system, so it includes a Power Tank, but it does not know your riding history – treat it as
+the same rough guide the app gives.
+
 ### Two batteries (Power Tank)
 
-The status packet contains **one** state of charge for the whole system. Separate values for the main battery
-and the Power Tank are probably in packets 4 (*PowerPack*) and 5 (*BatteryStatus*), whose structure is still
-unknown. Hex dumps of these help – see [DEBUGGING.md](DEBUGGING.md).
+The bike sends only combined values over BLE. Its firmware keeps up to 6 battery packs internally (the Power
+Tank is one of them), but every value it sends combines all packs. Packets 4 (*PowerPack*) and 5
+(*BatteryStatus*) are not implemented on Gen3 (the bike replies with a resend request). Values per pack exist
+only on the CAN bus.
 
 ## Controls
 
@@ -47,7 +74,8 @@ unknown. Hex dumps of these help – see [DEBUGGING.md](DEBUGGING.md).
 | Learn mode (search for bike) | switch | Learn the bike address (5 min) |
 | Pairing code | text | 6-digit passkey from the dash |
 | Confirm pairing (comparison code) | button | Confirm a numeric comparison |
-| Extended polling (charge target, range) | switch | Also poll types 27 and 23 |
+| Extended polling (charge target, range) | switch | Also poll types 27 and 23 (charge target, range factors from the bike) |
+| Range route, Range ride style, Range temperature, Range terrain | select | Settings for the [range](#range) estimate |
 | Status LED automatic | switch | off = LED can be controlled freely via `light.zero_srf_status_led` |
 | Reconnect | button | Re-establish the connection, lift the pairing block |
 | Delete bond | button | Delete the pairing keys in the ESP (the address is kept) |

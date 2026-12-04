@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+* New sensor **"Range"** (km): estimated remaining range, computed from the state of charge like the Zero app
+  does. Route, ride style, temperature and terrain are new select entities ("Range route" etc.). The factors
+  are built in; with "Extended polling" they are also read from the bike (type 23) and compared
+  ([#2](https://github.com/ToBeHH/esphome-zero-srf/issues/2)).
+* Protocol notes from [#2](https://github.com/ToBeHH/esphome-zero-srf/issues/2): layout of type 23, types 4/5
+  are not implemented on Gen3, no separate Power Tank values over BLE, LiveData bytes 16–17 are battery power
+  in whole kW.
+
 ## 0.5.0 – 2026-12-01
 * CI now also builds the firmware on pull requests, not only after a merge to `main`. Pushes to other branches
   are checked once a pull request is open. Removed a cache step that never saved anything.

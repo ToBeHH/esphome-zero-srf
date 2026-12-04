@@ -45,13 +45,13 @@ F1 F2 F4 F8 | u32 Blöcke | u16 Typ | u16 Zähler | Payload (auf 4 Byte aufgefü
 |---|---|---|---|---|
 | 1 | ProtocolVersion | lesen | Major/Minor/Patch | Q (ZeroNavBridge verlangt Major ≥ 29) |
 | 3 | Status | lesen | ja, siehe unten | V (VIN, Modell, SoC, Laden plausibel) |
-| 4 | PowerPack | lesen | nur Hex | Layout unbekannt |
-| 5 | BatteryStatus | lesen | nur Hex | Layout unbekannt |
+| 4 | PowerPack | lesen | – | bei Gen3 nicht implementiert: das Bike antwortet mit Typ 2 (RESEND) ohne Inhalt (nur Gen2) |
+| 5 | BatteryStatus | lesen | – | bei Gen3 nicht implementiert, wie Typ 4 |
 | 6 | MainBoard | lesen | nur Hex | Layout unbekannt |
 | 10–13 | DashStats, ControlUnits, ErrorCodes, FactoryModes | lesen | nur Hex | Layout unbekannt |
 | 16, 18 | DisplayConfig, ModeConfig | lesen | nur Hex | Layout unbekannt |
 | 22 | LiveData | lesen | ja | V (Odometer plausibel) |
-| 23 | RangeEstimation | lesen | nur Hex | Layout unbekannt |
+| 23 | RangeEstimation | lesen | ja, siehe unten | Q (feste Faktoren, aus Firmware-Analyse) |
 | 27 | ChargeConfig | lesen | ja | Q |
 | 32 | FeatureConfig | lesen | nur Hex | Layout unbekannt |
 
@@ -84,10 +84,29 @@ Alle übrigen Typen (Schreiben von Modi, Ladeplan, Uhrzeit, Navigation, Firmware
 | 8 | s16 | Verbrauch (Skala unklar) |
 | 10 | s16 | Geschwindigkeit km/h × 100 |
 | 12 | s32 | Neigung ° × 10 (links negativ) |
-| 16 | s16 | Leistung (Skala unklar) |
+| 16 | s16 | Akkuleistung in **ganzen kW**, Summe über alle Packs (Vorzeichen beim Laden noch unbekannt) |
 | 18, 22, 26 | s32 | Drehmoment, Rekuperation, Rekuperation Bremse (Skala unklar) |
 | 30, 34 | s32 | Längen-, Breitengrad in rad × 1e8 |
 | 38 | u8 | SoC % |
+
+### Typ 23 – RangeEstimation (15 Byte)
+
+Kein Reichweiten-Messwert, sondern 15 feste Faktoren aus der MBB-Firmware (gleich in Firmware r30 und r46):
+`B3 6D 87 5A 78 64 5A 50 64 5A 5A 5F 64 64 5A`
+
+| Byte | Inhalt |
+|---|---|
+| 0–4 | Streckenreichweite in Meilen: City 179, Highway 109, City/Highway 135, Freeway 90, City/Freeway 120 |
+| 5–7 | Kapazität neu / mittel / alt: 100 / 90 / 80 % |
+| 8–9 | Fahrstil zurückhaltend / sportlich: 100 / 90 % |
+| 10–12 | Temperatur kalt / mild / warm: 90 / 95 / 100 % |
+| 13–14 | Gelände flach / hügelig: 100 / 90 % |
+
+Die App berechnet die Reichweite selbst:
+`Reichweite = SoC/100 × route × cap_new/100 × ride_style/100 × temp/100 × terrain/100`.
+Strecke, Fahrstil, Temperatur und Gelände sind App-Einstellungen; verwendet wird nur `cap_new`. Der ESP rechnet
+genauso (Sensor „Range“, siehe [ENTITIES.de.md](ENTITIES.de.md#reichweite)). Die Einheit Meilen ist aus Zeros
+veröffentlichten Reichweitenangaben abgeleitet, zu denen diese Werte passen.
 
 ### Typ 27 – ChargeConfig (≥ 6 Byte)
 
@@ -95,10 +114,13 @@ Alle übrigen Typen (Schreiben von Modi, Ladeplan, Uhrzeit, Navigation, Firmware
 
 ## Offene Punkte
 
-* Getrennte Werte für Hauptakku und Power Tank (vermutlich Typ 4/5)
+* ~~Getrennte Werte für Hauptakku und Power Tank~~ – über BLE nicht verfügbar, nur auf dem CAN-Bus
+  ([#2](https://github.com/ToBeHH/esphome-zero-srf/issues/2))
 * Bedeutung von `b51`, `b52`, `b56` im Statuspaket
 * Skalierung der „(raw)“-Werte in LiveData
-* Layout von RangeEstimation (23) – Reichweite wäre nützlich
+* Ob die SR/F 2024 dieselben RangeEstimation-Faktoren (23) sendet wie Firmware r30/r46 (das Log zeigt es bei
+  eingeschaltetem „Extended polling“)
+* Vorzeichen der Akkuleistung in LiveData (Laden vs. Fahren)
 
 Beiträge mit Hex-Dumps sind willkommen, siehe [DEBUGGING.de.md](DEBUGGING.de.md#rohdaten-für-unbekannte-pakete).
 

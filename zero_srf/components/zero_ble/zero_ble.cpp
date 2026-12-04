@@ -237,8 +237,7 @@ void ZeroBLE::restore_values_from_flash_() {
   ESP_LOGI(TAG, "Last values from flash: SoC %.0f %%, odometer %.1f km, charge target %.0f %%, VIN %s", v.soc,
            v.odometer_km, v.charge_target, v.vin);
   if (!std::isnan(v.soc)) {
-    this->soc_ = v.soc;
-    PUBLISH_STATE(this->state_of_charge_sensor_, v.soc);
+    this->update_soc_(v.soc);
   }
   if (!std::isnan(v.odometer_km))
     PUBLISH_STATE(this->odometer_sensor_, v.odometer_km);
@@ -1015,6 +1014,9 @@ void ZeroBLE::handle_packet_(uint16_t type, uint16_t counter, const uint8_t *pay
     case PKT_CHARGE_CONFIG:
       this->handle_charge_config_(payload, len);
       break;
+    case PKT_RANGE_ESTIMATION:
+      this->handle_range_estimation_(payload, len);
+      break;
     case PKT_ACK:
       ESP_LOGD(TAG, "ACK from bike");
       break;
@@ -1056,8 +1058,7 @@ void ZeroBLE::handle_status_(const uint8_t *p, size_t len) {
   if (s.soc > 120) {
     ESP_LOGW(TAG, "SoC %u implausible - check the packet layout (enable the hex dump)", s.soc);
   } else {
-    this->soc_ = s.soc;
-    PUBLISH_STATE(this->state_of_charge_sensor_, (float) s.soc);
+    this->update_soc_(s.soc);
     if (std::isnan(this->persisted_.soc) || (int) this->persisted_.soc != (int) s.soc) {
       this->persisted_.soc = s.soc;
       this->mark_persist_();
@@ -1128,8 +1129,7 @@ void ZeroBLE::handle_live_data_(const uint8_t *p, size_t len) {
     if (!std::isnan(this->soc_) && (int) l.soc != (int) this->soc_)
       ESP_LOGD(TAG, "SoC LiveData %u vs Status %.0f", l.soc, this->soc_);
     if (!this->status_received_) {
-      this->soc_ = l.soc;
-      PUBLISH_STATE(this->state_of_charge_sensor_, (float) l.soc);
+      this->update_soc_(l.soc);
     }
   }
 }
@@ -1152,6 +1152,73 @@ void ZeroBLE::handle_charge_config_(const uint8_t *p, size_t len) {
       this->mark_persist_();
     }
   }
+}
+
+void ZeroBLE::handle_range_estimation_(const uint8_t *p, size_t len) {
+  proto::RangeFactors f{};
+  if (!proto::decode_range_factors(p, len, f)) {
+    ESP_LOGW(TAG, "RangeEstimation (%u bytes) not usable - keeping the built-in factors", (unsigned) len);
+    this->log_hex_("RangeEstimation", p, len, false);
+    return;
+  }
+  if (!this->range_factors_from_bike_ || !proto::range_factors_equal(f, this->range_factors_)) {
+    if (proto::range_factors_equal(f, proto::DEFAULT_RANGE_FACTORS)) {
+      ESP_LOGI(TAG, "RangeEstimation: factors match the built-in values");
+    } else {
+      ESP_LOGW(TAG,
+               "RangeEstimation: factors differ from the built-in values, using the bike's - route %u/%u/%u/%u/%u, "
+               "capacity %u/%u/%u, style %u/%u, temp %u/%u/%u, terrain %u/%u",
+               f.route[0], f.route[1], f.route[2], f.route[3], f.route[4], f.capacity[0], f.capacity[1],
+               f.capacity[2], f.ride_style[0], f.ride_style[1], f.temp[0], f.temp[1], f.temp[2], f.terrain[0],
+               f.terrain[1]);
+    }
+  }
+  this->range_factors_ = f;
+  this->range_factors_from_bike_ = true;
+  this->publish_range_();
+}
+
+void ZeroBLE::update_soc_(float soc) {
+  this->soc_ = soc;
+  PUBLISH_STATE(this->state_of_charge_sensor_, soc);
+  this->publish_range_();
+}
+
+void ZeroBLE::publish_range_() {
+  const double mi = proto::estimate_range_miles(this->soc_, this->range_factors_, this->range_route_,
+                                                this->range_style_, this->range_temp_, this->range_terrain_);
+  if (std::isnan(mi))
+    return;
+  this->range_km_ = (float) (mi * proto::KM_PER_MILE);
+  PUBLISH_STATE(this->range_sensor_, this->range_km_);
+}
+
+void ZeroBLE::set_range_route(uint8_t i) {
+  if (i > static_cast<uint8_t>(proto::RangeRoute::CITY_FREEWAY))
+    return;
+  this->range_route_ = static_cast<proto::RangeRoute>(i);
+  this->publish_range_();
+}
+
+void ZeroBLE::set_range_ride_style(uint8_t i) {
+  if (i > static_cast<uint8_t>(proto::RideStyle::AGGRESSIVE))
+    return;
+  this->range_style_ = static_cast<proto::RideStyle>(i);
+  this->publish_range_();
+}
+
+void ZeroBLE::set_range_temperature(uint8_t i) {
+  if (i > static_cast<uint8_t>(proto::RangeTemp::WARM))
+    return;
+  this->range_temp_ = static_cast<proto::RangeTemp>(i);
+  this->publish_range_();
+}
+
+void ZeroBLE::set_range_terrain(uint8_t i) {
+  if (i > static_cast<uint8_t>(proto::Terrain::HILL))
+    return;
+  this->range_terrain_ = static_cast<proto::Terrain>(i);
+  this->publish_range_();
 }
 
 // ---------------------------------------------------------------------------------------------
