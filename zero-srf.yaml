@@ -7,6 +7,7 @@
 #     it is in range and its Bluetooth is active (ignition on / charging)
 #   * reads status (SoC, plug, charging, charge power, time remaining, VIN, model) and
 #     live data (odometer, speed, lean angle, ...) every ${poll_interval}
+#   * estimates the remaining range from the SoC like the Zero app (route etc. as selects)
 #   * WS2812 LED: green = connected (pulsing = charging), blue = connecting,
 #     purple blinking = enter pairing code, red blinking = error, orange = low SoC
 #   * everything goes through the ESPHome integration in HA; last values survive restarts
@@ -33,7 +34,7 @@ esphome:
   comment: "Zero SR/F Gen3 BLE Bridge (Garage)"
   project:
     name: tobehh.zero_srf_ble
-    version: "0.4.0"
+    version: "0.5.0"
   on_boot:
     priority: -100
     then:
@@ -41,6 +42,15 @@ esphome:
           id(zero).set_hex_dump(id(sw_hex_dump).state);
           id(zero).set_extended_polling(id(sw_ext_poll).state);
           if (!id(sw_ble_enabled).state) id(zero).set_enabled(false);
+          // range settings restored from flash
+          if (id(sel_range_route).active_index().has_value())
+            id(zero).set_range_route(*id(sel_range_route).active_index());
+          if (id(sel_range_style).active_index().has_value())
+            id(zero).set_range_ride_style(*id(sel_range_style).active_index());
+          if (id(sel_range_temp).active_index().has_value())
+            id(zero).set_range_temperature(*id(sel_range_temp).active_index());
+          if (id(sel_range_terrain).active_index().has_value())
+            id(zero).set_range_terrain(*id(sel_range_terrain).active_index());
 
 esp32:
   board: wemos_d1_mini32
@@ -192,6 +202,10 @@ sensor:
         - delta: 1
     charge_target:
       name: "Charge target"
+    range:
+      name: "Range"
+      filters:
+        - delta: 1
     energy_consumed_raw:
       name: "Energy consumed (raw)"
       disabled_by_default: true
@@ -402,6 +416,65 @@ text:
             value: ""
 
 select:
+  # Range estimate: the same settings as in the Zero app. Keep the option order -
+  # the index is passed to the component (see docs/ENTITIES.md).
+  - platform: template
+    id: sel_range_route
+    name: "Range route"
+    icon: mdi:road-variant
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "City"
+      - "Highway"
+      - "City/Highway"
+      - "Freeway"
+      - "City/Freeway"
+    initial_option: "City/Highway"
+    on_value:
+      - lambda: 'id(zero).set_range_route(i);'
+  - platform: template
+    id: sel_range_style
+    name: "Range ride style"
+    icon: mdi:speedometer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Conservative"
+      - "Aggressive"
+    initial_option: "Conservative"
+    on_value:
+      - lambda: 'id(zero).set_range_ride_style(i);'
+  - platform: template
+    id: sel_range_temp
+    name: "Range temperature"
+    icon: mdi:thermometer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Cold"
+      - "Mild"
+      - "Warm"
+    initial_option: "Mild"
+    on_value:
+      - lambda: 'id(zero).set_range_temperature(i);'
+  - platform: template
+    id: sel_range_terrain
+    name: "Range terrain"
+    icon: mdi:terrain
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Flat"
+      - "Hill"
+    initial_option: "Flat"
+    on_value:
+      - lambda: 'id(zero).set_range_terrain(i);'
+
   - platform: template
     id: sel_packet
     name: "Debug Packet type"

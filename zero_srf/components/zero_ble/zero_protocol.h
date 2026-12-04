@@ -262,6 +262,58 @@ inline bool decode_charge_config(const uint8_t *p, size_t len, ChargeConfig &c) 
   return true;
 }
 
+// ---- RangeEstimation (type 23): fixed range factors, see issue #2 ---------------------------
+// Not a range reading: 15 constants built into the MBB firmware. The app computes the range itself:
+//   range = SoC/100 * route * cap_new/100 * ride_style/100 * temp/100 * terrain/100
+// Route ranges are in miles (they match Zero's published city/highway figures in miles).
+// Route type, ride style, temperature and terrain are app settings; only cap_new is used.
+static constexpr size_t RANGE_FACTORS_LEN = 15;
+
+enum class RangeRoute : uint8_t { CITY = 0, HIGHWAY, CITY_HIGHWAY, FREEWAY, CITY_FREEWAY };
+enum class RideStyle : uint8_t { CONSERVATIVE = 0, AGGRESSIVE };
+enum class RangeTemp : uint8_t { COLD = 0, MILD, WARM };
+enum class Terrain : uint8_t { FLAT = 0, HILL };
+
+struct RangeFactors {
+  uint8_t route[5];       // 0..4  city, highway, city/highway, freeway, city/freeway (miles)
+  uint8_t capacity[3];    // 5..7  new / midlife / old (%)
+  uint8_t ride_style[2];  // 8..9  conservative / aggressive (%)
+  uint8_t temp[3];        // 10..12 cold / mild / warm (%)
+  uint8_t terrain[2];     // 13..14 flat / hill (%)
+};
+
+/// Values seen in MBB firmware r30 and r46 (B3 6D 87 5A 78 64 5A 50 64 5A 5A 5F 64 64 5A).
+static constexpr RangeFactors DEFAULT_RANGE_FACTORS = {
+    {179, 109, 135, 90, 120}, {100, 90, 80}, {100, 90}, {90, 95, 100}, {100, 90}};
+
+inline bool range_factors_equal(const RangeFactors &a, const RangeFactors &b) {
+  return memcmp(&a, &b, sizeof(RangeFactors)) == 0;
+}
+
+inline bool decode_range_factors(const uint8_t *p, size_t len, RangeFactors &f) {
+  static_assert(sizeof(RangeFactors) == RANGE_FACTORS_LEN, "RangeFactors must be packed bytes");
+  if (len < RANGE_FACTORS_LEN)
+    return false;
+  // a zero factor would mean range 0 - treat it as a layout mismatch
+  for (size_t i = 0; i < RANGE_FACTORS_LEN; i++)
+    if (p[i] == 0)
+      return false;
+  memcpy(&f, p, RANGE_FACTORS_LEN);
+  return true;
+}
+
+static constexpr double KM_PER_MILE = 1.609344;
+
+/// Estimated range in miles, computed like the Zero app does. Returns NAN for an invalid SoC.
+inline double estimate_range_miles(float soc, const RangeFactors &f, RangeRoute route, RideStyle style,
+                                   RangeTemp temp, Terrain terrain) {
+  if (std::isnan(soc) || soc < 0)
+    return NAN;
+  return soc / 100.0 * f.route[static_cast<uint8_t>(route)] * f.capacity[0] / 100.0 *
+         f.ride_style[static_cast<uint8_t>(style)] / 100.0 * f.temp[static_cast<uint8_t>(temp)] / 100.0 *
+         f.terrain[static_cast<uint8_t>(terrain)] / 100.0;
+}
+
 // ---- ProtocolVersion (type 1) ---------------------------------------------------------------
 struct Version {
   uint8_t raw0{0}, major{0}, minor{0}, patch{0};

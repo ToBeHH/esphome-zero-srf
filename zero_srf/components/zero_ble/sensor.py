@@ -30,6 +30,8 @@ SENSORS = {
     "speed": _s("km/h", 1, "speed"),
     "lean_angle": _s("°", 1, icon="mdi:angle-acute"),
     "charge_target": _s("%", 0, icon="mdi:battery-arrow-up"),
+    # estimated like the Zero app: SoC x fixed factors (type 23) x the range_* selects
+    "range": _s("km", 0, "distance", icon="mdi:map-marker-distance"),
     # raw values, scale not verified
     "energy_consumed_raw": _s(dec=0, icon="mdi:lightning-bolt", cat=DIAG),
     "consumption_raw": _s(dec=0, icon="mdi:gauge", cat=DIAG),

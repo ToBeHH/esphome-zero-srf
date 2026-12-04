@@ -22,7 +22,7 @@ Es gibt kein Web-Interface – Logs laufen ausschließlich über die verschlüss
 |---|---|
 | **Debug Hex dump in log** | Werte fehlen/sind falsch, neue Paketlayouts untersuchen. Jeder Frame (TX und RX) komplett als Hex |
 | **Debug Raw packets as HA event** | Daten über längere Zeit in HA sammeln. Entwicklerwerkzeuge → Ereignisse → `esphome.zero_srf_packet` abonnieren |
-| **Debug Packet type** + **Debug Request packet type** | gezielt ein Paket anfordern (z. B. 4 PowerPack, 5 BatteryStatus) |
+| **Debug Packet type** + **Debug Request packet type** | gezielt ein Paket anfordern (z. B. 6 MainBoard, 23 RangeEstimation) |
 | **Debug Request all read packets** | einmal alle bekannten Lese-Typen anfordern |
 | **Extended polling (charge target, range)** | Ladeziel (27) und Reichweite (23) zyklisch mitlesen |
 

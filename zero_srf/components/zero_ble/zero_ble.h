@@ -84,6 +84,7 @@ class ZeroBLE : public Component, public ble_client::BLEClientNode, public espbt
   SUB_SENSOR(speed)
   SUB_SENSOR(lean_angle)
   SUB_SENSOR(charge_target)
+  SUB_SENSOR(range)
   // --- raw / unverified live data values (scale unknown)
   SUB_SENSOR(energy_consumed_raw)
   SUB_SENSOR(consumption_raw)
@@ -164,6 +165,12 @@ class ZeroBLE : public Component, public ble_client::BLEClientNode, public espbt
   bool is_hex_dump() const { return this->hex_dump_; }
   void set_extended_polling(bool on) { this->extended_polling_ = on; }
   bool is_extended_polling() const { return this->extended_polling_; }
+  // range estimate settings (same as the Zero app; index order = proto::RangeRoute etc.)
+  void set_range_route(uint8_t i);
+  void set_range_ride_style(uint8_t i);
+  void set_range_temperature(uint8_t i);
+  void set_range_terrain(uint8_t i);
+  float get_range_km() const { return this->range_km_; }
   void submit_passkey(const std::string &code);
   void confirm_numeric_comparison(bool accept);
   bool request_packet(uint16_t type);  ///< manual read request (allow-list only)
@@ -218,6 +225,9 @@ class ZeroBLE : public Component, public ble_client::BLEClientNode, public espbt
   void handle_live_data_(const uint8_t *p, size_t len);
   void handle_protocol_version_(const uint8_t *p, size_t len);
   void handle_charge_config_(const uint8_t *p, size_t len);
+  void handle_range_estimation_(const uint8_t *p, size_t len);
+  void update_soc_(float soc);
+  void publish_range_();
   void dump_gatt_();
   void log_hex_(const char *prefix, const uint8_t *data, size_t len, bool mask_status);
   void set_bike_address_(uint64_t addr, bool persist);
@@ -313,6 +323,9 @@ class ZeroBLE : public Component, public ble_client::BLEClientNode, public espbt
   uint32_t inflight_since_ms_{0};
   uint16_t last_request_type_{0};
   uint8_t poll_index_{0};
+  // bit n set: the bike answered type n only with RESEND (not implemented) -> not polled until reconnect
+  uint32_t declined_types_{0};
+  bool is_declined_(uint16_t t) const { return t < 32 && (this->declined_types_ >> t) & 1u; }
   uint32_t last_poll_ms_{0};
   std::vector<uint16_t> manual_queue_;
   uint32_t last_rssi_read_ms_{0};
@@ -333,6 +346,13 @@ class ZeroBLE : public Component, public ble_client::BLEClientNode, public espbt
   bool plugged_in_{false};
   bool status_received_{false};
   float soc_{NAN};
+  float range_km_{NAN};
+  proto::RangeFactors range_factors_{proto::DEFAULT_RANGE_FACTORS};
+  bool range_factors_from_bike_{false};
+  proto::RangeRoute range_route_{proto::RangeRoute::CITY_HIGHWAY};
+  proto::RideStyle range_style_{proto::RideStyle::CONSERVATIVE};
+  proto::RangeTemp range_temp_{proto::RangeTemp::MILD};
+  proto::Terrain range_terrain_{proto::Terrain::FLAT};
   std::string last_vin_;
   std::string last_model_;
 };
