@@ -8,6 +8,7 @@
 * Protocol notes from [#2](https://github.com/ToBeHH/esphome-zero-srf/issues/2): layout of type 23, types 4/5
   are not implemented on Gen3, no separate Power Tank values over BLE, LiveData bytes 16–17 are battery power
   in whole kW.
+* Fixed: `zero-srf.yaml` still reported project version 0.4.0 to Home Assistant; now 0.5.0.
 
 ## 0.5.0 – 2026-12-01
 * CI now also builds the firmware on pull requests, not only after a merge to `main`. Pushes to other branches
