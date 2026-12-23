@@ -25,6 +25,8 @@ def _s(unit=cv.UNDEFINED, dec=0, dc=cv.UNDEFINED, sc=MEAS, icon=cv.UNDEFINED, ca
 SENSORS = {
     "state_of_charge": _s("%", 0, "battery"),
     "charge_power": _s("W", 0, "power"),
+    # whole kW as sent by the bike, negative while charging
+    "battery_power": _s("kW", 0, "power"),
     "charge_time_remaining": _s("min", 0, "duration", icon="mdi:timer-sand"),
     "odometer": _s("km", 1, "distance", "total_increasing", "mdi:counter"),
     "speed": _s("km/h", 1, "speed"),
@@ -35,7 +37,6 @@ SENSORS = {
     # raw values, scale not verified
     "energy_consumed_raw": _s(dec=0, icon="mdi:lightning-bolt", cat=DIAG),
     "consumption_raw": _s(dec=0, icon="mdi:gauge", cat=DIAG),
-    "power_raw": _s(dec=0, icon="mdi:flash", cat=DIAG),
     "torque_raw": _s(dec=0, icon="mdi:engine", cat=DIAG),
     "regen_raw": _s(dec=0, icon="mdi:recycle", cat=DIAG),
     "regen_brake_raw": _s(dec=0, icon="mdi:car-brake-alert", cat=DIAG),

@@ -244,7 +244,8 @@ inline bool decode_live(const uint8_t *p, size_t len, Live &l) {
   return true;
 }
 
-// ---- ChargeConfig (type 27), layout from ZeroBLE ChargeConfigPacket -------------------------
+// ---- ChargeConfig (type 21), layout from ZeroBLE ChargeConfigPacket -------------------------
+// (ZeroBLE uses type 27, which is the Starcom registration; the Zero app reads the charge target with 21)
 struct ChargeConfig {
   bool active{false}, storage_mode{false}, over_charge{false}, recurring{false}, override_{false};
   uint8_t target{0};
@@ -309,10 +310,15 @@ inline double estimate_range_miles(float soc, const RangeFactors &f, RangeRoute 
                                    RangeTemp temp, Terrain terrain) {
   if (std::isnan(soc) || soc < 0)
     return NAN;
+  if (soc > 100)
+    soc = 100;  // the app caps the range at the 100 % value (Extended Range reports up to about 110 %)
   return soc / 100.0 * f.route[static_cast<uint8_t>(route)] * f.capacity[0] / 100.0 *
          f.ride_style[static_cast<uint8_t>(style)] / 100.0 * f.temp[static_cast<uint8_t>(temp)] / 100.0 *
          f.terrain[static_cast<uint8_t>(terrain)] / 100.0;
 }
+
+// km as shown by the app: (int)(round(miles) * factor)
+inline int app_range_km(double miles) { return static_cast<int>(std::lround(miles) * KM_PER_MILE); }
 
 // ---- ProtocolVersion (type 1) ---------------------------------------------------------------
 struct Version {

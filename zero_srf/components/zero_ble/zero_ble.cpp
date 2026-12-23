@@ -1107,7 +1107,7 @@ void ZeroBLE::handle_live_data_(const uint8_t *p, size_t len) {
   }
   ESP_LOGD(TAG,
            "LiveData: odo %.1f km, consumed(raw) %" PRId32 ", consumption(raw) %d, %.2f km/h, lean %.1f deg, "
-           "power(raw) %d, torque(raw) %" PRId32 ", regen(raw) %" PRId32 "/%" PRId32 ", SoC %u",
+           "battery power %d kW, torque(raw) %" PRId32 ", regen(raw) %" PRId32 "/%" PRId32 ", SoC %u",
            l.odometer_km(), l.consumed, l.consumption, l.speed_kmh(), l.lean_deg(), l.power, l.torque, l.regen,
            l.regen_brake, l.soc);
   if (l.odo_raw != 0 && l.odo_raw != 0xFFFFFFFFu) {
@@ -1121,7 +1121,7 @@ void ZeroBLE::handle_live_data_(const uint8_t *p, size_t len) {
   PUBLISH_STATE(this->lean_angle_sensor_, l.lean_deg());
   PUBLISH_STATE(this->energy_consumed_raw_sensor_, (float) l.consumed);
   PUBLISH_STATE(this->consumption_raw_sensor_, (float) l.consumption);
-  PUBLISH_STATE(this->power_raw_sensor_, (float) l.power);
+  PUBLISH_STATE(this->battery_power_sensor_, (float) l.power);
   PUBLISH_STATE(this->torque_raw_sensor_, (float) l.torque);
   PUBLISH_STATE(this->regen_raw_sensor_, (float) l.regen);
   PUBLISH_STATE(this->regen_brake_raw_sensor_, (float) l.regen_brake);
@@ -1193,7 +1193,7 @@ void ZeroBLE::publish_range_() {
                                                 this->range_style_, this->range_temp_, this->range_terrain_);
   if (std::isnan(mi))
     return;
-  this->range_km_ = (float) (mi * proto::KM_PER_MILE);
+  this->range_km_ = (float) proto::app_range_km(mi);
   PUBLISH_STATE(this->range_sensor_, this->range_km_);
 }
 
@@ -1250,7 +1250,7 @@ void ZeroBLE::poll_tick_() {
       return;
     this->last_poll_ms_ = now;
   }
-  // skip types the bike declined during this connection (e.g. 27 on the 2024 SR/F)
+  // skip types the bike declined during this connection
   while (this->poll_index_ < cycle_len && this->is_declined_(cycle[this->poll_index_]))
     this->poll_index_++;
   if (this->poll_index_ >= cycle_len) {

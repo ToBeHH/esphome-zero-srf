@@ -173,7 +173,7 @@ int main() {
   // 8. odd payload length padded to 4-byte blocks
   {
     uint8_t six[6] = {1, 0, 80, 0, 0, 0};
-    auto f = build_frame(27, six, 6);
+    auto f = build_frame(21, six, 6);
     CHECK(f.size() == 20 + 8);
     Collector c;
     c.feed_chunked(f, 20);
@@ -201,6 +201,11 @@ int main() {
     CHECK(r > 32.80 && r < 32.81);
     CHECK(std::isnan(estimate_range_miles(NAN, rf, RangeRoute::CITY, RideStyle::CONSERVATIVE, RangeTemp::WARM,
                                           Terrain::FLAT)));
+    // like the app: capped at 100 %, miles rounded, km truncated
+    r = estimate_range_miles(110, rf, RangeRoute::CITY, RideStyle::CONSERVATIVE, RangeTemp::WARM, Terrain::FLAT);
+    CHECK(r > 178.99 && r < 179.01);
+    r = estimate_range_miles(67, rf, RangeRoute::CITY_HIGHWAY, RideStyle::CONSERVATIVE, RangeTemp::MILD, Terrain::FLAT);
+    CHECK(app_range_km(r) == 138);  // 85.93 mi -> 86 mi -> 138.40 km
     // too short or a zero factor -> rejected
     CHECK(!decode_range_factors(rp.data(), 14, rf));
     rp[3] = 0;

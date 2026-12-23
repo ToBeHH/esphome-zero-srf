@@ -216,9 +216,8 @@ sensor:
       disabled_by_default: true
       filters:
         - delta: 1
-    power_raw:
-      name: "Power (raw)"
-      disabled_by_default: true
+    battery_power:
+      name: "Battery power"
       filters:
         - delta: 1
     torque_raw:
@@ -493,9 +492,9 @@ select:
       - "13 FactoryModes"
       - "16 DisplayConfig"
       - "18 ModeConfig"
+      - "21 ChargeConfig"
       - "22 LiveData"
       - "23 RangeEstimation"
-      - "27 ChargeConfig"
       - "32 FeatureConfig"
     initial_option: "3 Status"
 

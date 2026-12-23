@@ -62,9 +62,9 @@ enum PacketType : uint16_t {
   PKT_DISPLAY_CONFIG = 16,
   PKT_MODE_CONFIG = 18,
   PKT_ACK = 19,
+  PKT_CHARGE_CONFIG = 21,
   PKT_LIVE_DATA = 22,
   PKT_RANGE_ESTIMATION = 23,
-  PKT_CHARGE_CONFIG = 27,
   PKT_FEATURE_CONFIG = 32,
 };
 
@@ -88,7 +88,7 @@ class ZeroBLE : public Component, public ble_client::BLEClientNode, public espbt
   // --- raw / unverified live data values (scale unknown)
   SUB_SENSOR(energy_consumed_raw)
   SUB_SENSOR(consumption_raw)
-  SUB_SENSOR(power_raw)
+  SUB_SENSOR(battery_power)
   SUB_SENSOR(torque_raw)
   SUB_SENSOR(regen_raw)
   SUB_SENSOR(regen_brake_raw)
