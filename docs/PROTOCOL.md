@@ -51,9 +51,9 @@ F1 F2 F4 F8 | u32 blocks | u16 type | u16 counter | payload (padded to 4 bytes) 
 | 10 | DashStats | read | hex only | the 2024 SR/F replies with type 2 (RESEND) only |
 | 11–13 | ControlUnits, ErrorCodes, FactoryModes | read | hex only | answered, see [below](#other-types-answered-by-the-2024-srf) |
 | 16, 18 | DisplayConfig, ModeConfig | read | hex only | answered, see below |
+| 21 | ChargeConfig | read | yes, see below | app source (atomicdog, [#3](https://github.com/ToBeHH/esphome-zero-srf/pull/3)) |
 | 22 | LiveData | read | yes | V (odometer plausible) |
 | 23 | RangeEstimation | read | yes, see below | V (2024 SR/F, protocol 29.0.0: same factors as firmware r30/r46) |
-| 27 | ChargeConfig | read | yes | S; the 2024 SR/F (protocol 29.0.0) replies with type 2 (RESEND) only, see below |
 | 32 | FeatureConfig | read | hex only | answered, see below |
 
 All other types (writing modes, charge schedule, time, navigation, firmware …) are **not reachable** in the
@@ -114,18 +114,22 @@ A 2024 SR/F with protocol 29.0.0 sends exactly these bytes, followed by one padd
 The app computes the range itself:
 `range = SoC/100 × route × cap_new/100 × ride_style/100 × temp/100 × terrain/100`.
 Route, ride style, temperature and terrain are app settings; only `cap_new` is used. The ESP does the same
-(sensor "Range", see [ENTITIES.md](ENTITIES.md#range)). The unit miles is inferred from Zero's published range
-figures, which match these values.
+(sensor "Range", see [ENTITIES.md](ENTITIES.md#range)). The unit is miles (confirmed from the app source,
+[#3](https://github.com/ToBeHH/esphome-zero-srf/pull/3)). In km mode the app rounds the miles and shows
+`(int)(miles × 1.60934)`, capped at the value for 100 % SoC.
 
-### Type 27 – ChargeConfig (≥ 6 bytes)
+### Type 21 – ChargeConfig (≥ 6 bytes)
 
-`[0]` active · `[1]` storage mode · `[2]` charge target % · `[3]` overcharge · `[4]` recurring · `[5]` override
+`[0]` enabled · `[1]` storage mode · `[2]` charge target % · `[3]` overcharge · `[4]` recurring · `[5]` override
 
-A 2024 SR/F with protocol 29.0.0 does not implement this type: it replies to every request with type 2
-(RESEND), empty body, like types 4/5. After the request and two resends the ESP gives up (event "Bike keeps
-requesting a resend for type 27 - giving up …") and leaves the type out of the poll cycle until the next
-connection. "Charge target" and "Charge configuration" then stay empty. The same applies to any other
-polled type the bike declines.
+The Zero app calls these fields `enabled, inStorageMode, socCalcValue, hardTarget, recurringCharge,
+chargingOverride`; the names used here are those of ZeroBLE.
+
+ZeroBLE uses type 27 for this packet. In the app's packet list 27 is the Starcom registration, and a 2024
+SR/F answers it with type 2 (RESEND) only. The ESP does not request it any more.
+
+A polled type that the bike answers only with RESEND (after the request and two resends) is left out of the
+poll cycle until the next connection.
 
 ### Other types answered by the 2024 SR/F
 
@@ -141,7 +145,8 @@ the meaning of the values is unknown, and nothing is decoded.
 | 16 | 8 | `02 09 05 06 00 00 00 00` |
 | 32 | 96 | u32 count (15), 15 records of 6 bytes starting with the index 0–14, 2 bytes |
 
-Types 4, 5, 6, 10 and 27 are answered with type 2 (RESEND) only.
+Types 4, 5, 6, 10 and 27 (Starcom registration) are answered with type 2 (RESEND) only. A recording with the
+payloads of a whole charge is in [captures/](captures/README.md).
 
 ## Open questions
 
@@ -150,8 +155,6 @@ Types 4, 5, 6, 10 and 27 are answered with type 2 (RESEND) only.
 * Meaning of `b51`, `b52`, `b56` in the status packet
 * Scale of the "(raw)" values in LiveData (except battery power: whole kW)
 * ~~Whether the 2024 SR/F sends the same RangeEstimation (23) factors as firmware r30/r46~~ – yes, identical
-* Which bikes/firmware versions still answer type 27 (ChargeConfig); the 2024 SR/F with protocol 29.0.0
-  does not
 * ~~Sign of the battery power in LiveData~~ – negative while charging
 
 Contributions with hex dumps are welcome, see

@@ -10,9 +10,15 @@
   in whole kW.
 * Protocol notes from a charge recorded on a 2024 SR/F: battery power is negative while charging, types 6 and
   10 are not implemented either, structure of the replies to types 11–13, 16, 18 and 32.
+* New sensor **"Battery power"** (kW, whole kW, negative while charging). **Breaking:** it replaces
+  "Power (raw)" (`power_raw` → `battery_power`); that sensor was disabled by default.
+* **Fixed:** the charge configuration is packet type **21**, not 27 (which is the Starcom registration), thanks
+  to atomicdog. "Request packet type" and "Extended polling" use 21 now.
+* "Range" now rounds like the app and is capped at 100 % state of charge.
 * A packet type the bike declines (only RESEND, even after two resends) is no longer polled again until the
-  next connection. The 2024 SR/F (protocol 29.0.0) does this for type 27 (ChargeConfig), so "Charge target"
-  stays empty there. Confirmed on that bike: it sends the same type 23 factors as firmware r30/r46.
+  next connection.
+* Confirmed on a 2024 SR/F (protocol 29.0.0): it sends the same type 23 factors as firmware r30/r46. A
+  sanitized packet capture of a charge is in [docs/captures](docs/captures/README.md).
 * Fixed: `zero-srf.yaml` still reported project version 0.4.0 to Home Assistant; now 0.5.0.
 
 ## 0.5.0 – 2026-12-01

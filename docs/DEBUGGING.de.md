@@ -24,7 +24,7 @@ Es gibt kein Web-Interface – Logs laufen ausschließlich über die verschlüss
 | **Debug Raw packets as HA event** | Daten über längere Zeit in HA sammeln. Entwicklerwerkzeuge → Ereignisse → `esphome.zero_srf_packet` abonnieren |
 | **Debug Packet type** + **Debug Request packet type** | gezielt ein Paket anfordern (z. B. 6 MainBoard, 23 RangeEstimation) |
 | **Debug Request all read packets** | einmal alle bekannten Lese-Typen anfordern |
-| **Extended polling (charge target, range)** | Ladeziel (27) und Reichweite (23) zyklisch mitlesen |
+| **Extended polling (charge target, range)** | Ladeziel (21) und Reichweite (23) zyklisch mitlesen |
 
 Die Debug-Sensoren (Frames OK, CRC errors, Resyncs, Credits, Connections, Bonds, Heap, Packet statistics)
 zeigen den Zustand ohne Log. Sie sind als *Diagnose* kategorisiert und teils standardmäßig deaktiviert.

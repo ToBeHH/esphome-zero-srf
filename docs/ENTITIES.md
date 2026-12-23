@@ -15,11 +15,12 @@ that they are available again immediately after an ESP restart.
 |---|---|---|---|
 | Battery | % | Status (type 3) | State of charge of the whole system. Up to about 110 % with *Extended Range Charging* (Cypher Store upgrade) |
 | Charging | on/off | Status | Charging is in progress |
-| Plugged in | on/off | Status | The charging cable is plugged in. The bike drops the connection about 10 s after charging ends, so this can stay "on" after you unplug |
+| Plugged in | on/off | Status | The charging cable is connected, also when the bike is not charging. Like all values it shows the last state the bike reported |
 | Charge power | W | Status | Charge power reported by the bike (resolution 100 W) |
+| Battery power | kW | LiveData (type 22) | Power into or out of the battery in **whole kW**, **negative while charging**. Coarse: at 2.1 kW charge power it alternates between −1 and −2 |
 | Charge time remaining | min | Status | Time to the **charge target** as estimated by the bike – the same value as in the Zero app |
 | Range | km | computed | Estimated remaining range, computed from the state of charge the same way as the Zero app (see [Range](#range)) |
-| Charge target | % | Charge config (type 27) | Configured charge target; only with the **"Extended polling"** switch. Stays empty on bikes that do not answer type 27, e.g. the 2024 SR/F (see [PROTOCOL.md](PROTOCOL.md#type-27--chargeconfig--6-bytes)) |
+| Charge target | % | Charge config (type 21) | Configured charge target; only with the **"Extended polling"** switch |
 | Charge configuration | text | Charge config | Raw values (active, storage mode, target, overcharge, recurring, override) |
 | Odometer | km | LiveData (type 22) | Odometer |
 | Ready to ride | on/off | Status | The bike is switched on/ready to ride (byte from ZeroBLE, meaning not yet confirmed on the bike) |
@@ -31,9 +32,8 @@ that they are available again immediately after an ESP restart.
 | BLE status | text | ESP | Disabled, No bike paired, Searching for bike, Connecting, GATT discovery, Encrypting/pairing, Waiting for pairing code, Terminal I/O setup, Connected, Error |
 | Last event | text | ESP | Last important message (pairing, charging started/finished, errors) |
 
-Values marked **"(raw)"** (energy consumed, consumption, power, torque, regen, brake regen) have an
-unconfirmed scale. They are disabled by default and serve reverse engineering. Exception: "Power (raw)" is the
-battery power in whole kW, negative while charging.
+Values marked **"(raw)"** (energy consumed, consumption, torque, regen, brake regen) have an
+unconfirmed scale. They are disabled by default and serve reverse engineering.
 
 ### Range
 
@@ -53,7 +53,8 @@ The ESP does the same. Route, ride style, temperature and terrain are settings i
 | Range terrain | **Flat (100 %)**, Hill (90 %) |
 
 Defaults in bold. Example: 80 % SoC, City/Highway, Conservative, Mild, Flat → 0.8 × 135 × 0.95 = 102.6 mi ≈
-165 km. The range is published in km; Home Assistant converts it if your unit system uses miles.
+165 km. Like the app, the ESP rounds the miles and cuts off the km decimals, and caps the range at 100 % SoC.
+The defaults differ from a freshly installed app (City, Conservative, Cold, Flat). The range is published in km; Home Assistant converts it if your unit system uses miles.
 
 The factors are built in. With **"Extended polling"** on, the ESP also reads them from the bike (type 23) and
 uses those; the log says whether they match the built-in values. The estimate follows the state of charge
@@ -75,7 +76,7 @@ only on the CAN bus.
 | Learn mode (search for bike) | switch | Learn the bike address (5 min) |
 | Pairing code | text | 6-digit passkey from the dash |
 | Confirm pairing (comparison code) | button | Confirm a numeric comparison |
-| Extended polling (charge target, range) | switch | Also poll types 27 and 23 (charge target, range factors from the bike) |
+| Extended polling (charge target, range) | switch | Also poll types 21 and 23 (charge target, range factors from the bike) |
 | Range route, Range ride style, Range temperature, Range terrain | select | Settings for the [range](#range) estimate |
 | Status LED automatic | switch | off = LED can be controlled freely via `light.zero_srf_status_led` |
 | Reconnect | button | Re-establish the connection, lift the pairing block |

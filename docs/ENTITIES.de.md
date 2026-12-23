@@ -16,11 +16,12 @@ Batterie, Kilometerstand, Ladeziel, VIN und Modell speichert der ESP zusätzlich
 |---|---|---|---|
 | Battery | % | Status (Typ 3) | Ladestand des Gesamtsystems. Mit *Extended Range Charging* (Cypher-Store-Upgrade) bis ca. 110 % |
 | Charging | an/aus | Status | Ladevorgang läuft |
-| Plugged in | an/aus | Status | Ladekabel steckt. Das Bike trennt etwa 10 s nach Ladeende die Verbindung, deshalb kann der Wert nach dem Ausstecken auf „an“ stehen bleiben |
+| Plugged in | an/aus | Status | Ladekabel steckt, auch wenn gerade nicht geladen wird. Wie alle Werte der zuletzt vom Bike gemeldete Stand |
 | Charge power | W | Status | vom Bike gemeldete Ladeleistung (Auflösung 100 W) |
+| Battery power | kW | LiveData (Typ 22) | Leistung in die oder aus der Batterie in **ganzen kW**, **beim Laden negativ**. Grob: bei 2,1 kW Ladeleistung wechselt der Wert zwischen −1 und −2 |
 | Charge time remaining | min | Status | vom Bike geschätzte Zeit bis zum **Ladeziel** – derselbe Wert wie in der Zero-App |
 | Range | km | berechnet | geschätzte Restreichweite, aus dem Ladestand berechnet wie in der Zero-App (siehe [Reichweite](#reichweite)) |
-| Charge target | % | Ladekonfig (Typ 27) | eingestelltes Ladeziel; nur mit Schalter **„Extended polling“**. Bleibt leer bei Bikes, die Typ 27 nicht beantworten, z. B. der SR/F 2024 (siehe [PROTOCOL.de.md](PROTOCOL.de.md#typ-27--chargeconfig--6-byte)) |
+| Charge target | % | Ladekonfig (Typ 21) | eingestelltes Ladeziel; nur mit Schalter **„Extended polling“** |
 | Charge configuration | Text | Ladekonfig | Rohwerte (aktiv, Lagermodus, Ziel, Overcharge, wiederkehrend, Override) |
 | Odometer | km | LiveData (Typ 22) | Odometer |
 | Ready to ride | an/aus | Status | Bike ist eingeschaltet/fahrbereit (Byte aus ZeroBLE, Bedeutung noch nicht am Bike bestätigt) |
@@ -32,9 +33,8 @@ Batterie, Kilometerstand, Ladeziel, VIN und Modell speichert der ESP zusätzlich
 | BLE status | Text | ESP | Disabled, No bike paired, Searching for bike, Connecting, GATT discovery, Encrypting/pairing, Waiting for pairing code, Terminal I/O setup, Connected, Error |
 | Last event | Text | ESP | letzte wichtige Meldung (Pairing, Laden begonnen/beendet, Fehler) |
 
-Werte mit **„(raw)“** (Energie verbraucht, Verbrauch, Leistung, Drehmoment, Rekuperation) haben eine
-unbestätigte Skalierung. Sie sind standardmäßig deaktiviert und dienen dem Reverse Engineering. Ausnahme:
-„Power (raw)“ ist die Akkuleistung in ganzen kW, beim Laden negativ.
+Werte mit **„(raw)“** (Energie verbraucht, Verbrauch, Drehmoment, Rekuperation) haben eine
+unbestätigte Skalierung. Sie sind standardmäßig deaktiviert und dienen dem Reverse Engineering.
 
 ### Reichweite
 
@@ -54,7 +54,9 @@ deshalb **Select**-Entitäten (Kategorie *Konfiguration*, bleiben über Neustart
 | Range terrain | **Flat (100 %)**, Hill (90 %) |
 
 Fett = Voreinstellung. Beispiel: 80 % SoC, City/Highway, Conservative, Mild, Flat → 0,8 × 135 × 0,95 =
-102,6 mi ≈ 165 km. Die Reichweite wird in km gemeldet; Home Assistant rechnet bei Meilen-Einheiten um.
+102,6 mi ≈ 165 km. Wie die App rundet der ESP die Meilen, schneidet bei den km die Nachkommastellen ab und
+deckelt die Reichweite bei 100 % Ladestand. Die Voreinstellungen weichen von einer frisch installierten App ab
+(City, Conservative, Cold, Flat). Die Reichweite wird in km gemeldet; Home Assistant rechnet bei Meilen-Einheiten um.
 
 Die Faktoren sind fest eingebaut. Mit **„Extended polling“** liest der ESP sie zusätzlich vom Bike (Typ 23)
 und verwendet diese; das Log zeigt, ob sie mit den eingebauten Werten übereinstimmen. Die Schätzung folgt dem
@@ -76,7 +78,7 @@ Resend-Anforderung). Werte je Pack gibt es nur auf dem CAN-Bus.
 | Learn mode (search for bike) | Schalter | Bike-Adresse lernen (5 min) |
 | Pairing code | Text | 6-stelliger Passkey vom Dash |
 | Confirm pairing (comparison code) | Button | Numeric Comparison bestätigen |
-| Extended polling (charge target, range) | Schalter | zusätzlich Typ 27 und 23 abfragen (Ladeziel, Reichweitenfaktoren vom Bike) |
+| Extended polling (charge target, range) | Schalter | zusätzlich Typ 21 und 23 abfragen (Ladeziel, Reichweitenfaktoren vom Bike) |
 | Range route, Range ride style, Range temperature, Range terrain | Select | Einstellungen für die [Reichweite](#reichweite) |
 | Status LED automatic | Schalter | aus = LED frei über `light.zero_srf_status_led` steuerbar |
 | Reconnect | Button | Verbindung neu aufbauen, Pairing-Sperre aufheben |

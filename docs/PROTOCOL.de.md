@@ -51,9 +51,9 @@ F1 F2 F4 F8 | u32 Blöcke | u16 Typ | u16 Zähler | Payload (auf 4 Byte aufgefü
 | 10 | DashStats | lesen | nur Hex | die SR/F 2024 antwortet nur mit Typ 2 (RESEND) |
 | 11–13 | ControlUnits, ErrorCodes, FactoryModes | lesen | nur Hex | wird beantwortet, siehe [unten](#weitere-typen-die-die-srf-2024-beantwortet) |
 | 16, 18 | DisplayConfig, ModeConfig | lesen | nur Hex | wird beantwortet, siehe unten |
+| 21 | ChargeConfig | lesen | ja, siehe unten | App-Quellcode (atomicdog, [#3](https://github.com/ToBeHH/esphome-zero-srf/pull/3)) |
 | 22 | LiveData | lesen | ja | V (Odometer plausibel) |
 | 23 | RangeEstimation | lesen | ja, siehe unten | V (SR/F 2024, Protokoll 29.0.0: dieselben Faktoren wie Firmware r30/r46) |
-| 27 | ChargeConfig | lesen | ja | Q; die SR/F 2024 (Protokoll 29.0.0) antwortet nur mit Typ 2 (RESEND), siehe unten |
 | 32 | FeatureConfig | lesen | nur Hex | wird beantwortet, siehe unten |
 
 Alle übrigen Typen (Schreiben von Modi, Ladeplan, Uhrzeit, Navigation, Firmware …) sind im Code
@@ -114,18 +114,22 @@ Eine SR/F 2024 mit Protokoll 29.0.0 sendet genau diese Bytes, gefolgt von einem 
 Die App berechnet die Reichweite selbst:
 `Reichweite = SoC/100 × route × cap_new/100 × ride_style/100 × temp/100 × terrain/100`.
 Strecke, Fahrstil, Temperatur und Gelände sind App-Einstellungen; verwendet wird nur `cap_new`. Der ESP rechnet
-genauso (Sensor „Range“, siehe [ENTITIES.de.md](ENTITIES.de.md#reichweite)). Die Einheit Meilen ist aus Zeros
-veröffentlichten Reichweitenangaben abgeleitet, zu denen diese Werte passen.
+genauso (Sensor „Range“, siehe [ENTITIES.de.md](ENTITIES.de.md#reichweite)). Die Einheit ist Meilen (aus dem App-Quellcode bestätigt,
+[#3](https://github.com/ToBeHH/esphome-zero-srf/pull/3)). Im km-Modus rundet die App die Meilen und zeigt
+`(int)(Meilen × 1,60934)`, gedeckelt auf den Wert bei 100 % Ladestand.
 
-### Typ 27 – ChargeConfig (≥ 6 Byte)
+### Typ 21 – ChargeConfig (≥ 6 Byte)
 
 `[0]` aktiv · `[1]` Lagermodus · `[2]` Ladeziel % · `[3]` Overcharge · `[4]` wiederkehrend · `[5]` Override
 
-Eine SR/F 2024 mit Protokoll 29.0.0 kennt diesen Typ nicht: Sie beantwortet jede Anfrage mit Typ 2 (RESEND)
-ohne Inhalt, wie bei Typ 4/5. Nach der Anfrage und zwei Wiederholungen gibt der ESP auf (Ereignis „Bike keeps
-requesting a resend for type 27 - giving up …“) und lässt den Typ bis zur nächsten Verbindung aus dem
-Abfragezyklus weg. „Charge target“ und „Charge configuration“ bleiben dann leer. Das gilt genauso für jeden
-anderen abgefragten Typ, den das Bike ablehnt.
+Die Zero-App nennt die Felder `enabled, inStorageMode, socCalcValue, hardTarget, recurringCharge,
+chargingOverride`; die Namen hier stammen aus ZeroBLE.
+
+ZeroBLE benutzt für dieses Paket Typ 27. In der Paketliste der App ist 27 die Starcom-Registrierung, und eine
+SR/F 2024 beantwortet ihn nur mit Typ 2 (RESEND). Der ESP fragt ihn nicht mehr ab.
+
+Einen abgefragten Typ, den das Bike nur mit RESEND beantwortet (nach Anfrage und zwei Wiederholungen), lässt
+der ESP bis zur nächsten Verbindung aus dem Abfragezyklus weg.
 
 ### Weitere Typen, die die SR/F 2024 beantwortet
 
@@ -141,7 +145,8 @@ die Bedeutung der Werte ist unbekannt, dekodiert wird nichts.
 | 16 | 8 | `02 09 05 06 00 00 00 00` |
 | 32 | 96 | u32-Anzahl (15), 15 Datensätze zu je 6 Byte, beginnend mit dem Index 0–14, 2 Byte |
 
-Typ 4, 5, 6, 10 und 27 werden nur mit Typ 2 (RESEND) beantwortet.
+Typ 4, 5, 6, 10 und 27 (Starcom-Registrierung) werden nur mit Typ 2 (RESEND) beantwortet. Eine Aufzeichnung
+mit den Nutzdaten eines ganzen Ladevorgangs liegt unter [captures/](captures/README.md).
 
 ## Offene Punkte
 
@@ -150,8 +155,6 @@ Typ 4, 5, 6, 10 und 27 werden nur mit Typ 2 (RESEND) beantwortet.
 * Bedeutung von `b51`, `b52`, `b56` im Statuspaket
 * Skalierung der „(raw)“-Werte in LiveData (außer Akkuleistung: ganze kW)
 * ~~Ob die SR/F 2024 dieselben RangeEstimation-Faktoren (23) sendet wie Firmware r30/r46~~ – ja, identisch
-* Welche Bikes/Firmwarestände Typ 27 (ChargeConfig) noch beantworten; die SR/F 2024 mit Protokoll 29.0.0
-  nicht
 * ~~Vorzeichen der Akkuleistung in LiveData~~ – beim Laden negativ
 
 Beiträge mit Hex-Dumps sind willkommen, siehe [DEBUGGING.de.md](DEBUGGING.de.md#rohdaten-für-unbekannte-pakete).
