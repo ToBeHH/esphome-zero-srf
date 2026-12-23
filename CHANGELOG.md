@@ -8,6 +8,8 @@
 * Protocol notes from [#2](https://github.com/ToBeHH/esphome-zero-srf/issues/2): layout of type 23, types 4/5
   are not implemented on Gen3, no separate Power Tank values over BLE, LiveData bytes 16–17 are battery power
   in whole kW.
+* Protocol notes from a charge recorded on a 2024 SR/F: battery power is negative while charging, types 6 and
+  10 are not implemented either, structure of the replies to types 11–13, 16, 18 and 32.
 * A packet type the bike declines (only RESEND, even after two resends) is no longer polled again until the
   next connection. The 2024 SR/F (protocol 29.0.0) does this for type 27 (ChargeConfig), so "Charge target"
   stays empty there. Confirmed on that bike: it sends the same type 23 factors as firmware r30/r46.

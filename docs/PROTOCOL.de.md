@@ -47,13 +47,14 @@ F1 F2 F4 F8 | u32 Blöcke | u16 Typ | u16 Zähler | Payload (auf 4 Byte aufgefü
 | 3 | Status | lesen | ja, siehe unten | V (VIN, Modell, SoC, Laden plausibel) |
 | 4 | PowerPack | lesen | – | bei Gen3 nicht implementiert: das Bike antwortet mit Typ 2 (RESEND) ohne Inhalt (nur Gen2) |
 | 5 | BatteryStatus | lesen | – | bei Gen3 nicht implementiert, wie Typ 4 |
-| 6 | MainBoard | lesen | nur Hex | Layout unbekannt |
-| 10–13 | DashStats, ControlUnits, ErrorCodes, FactoryModes | lesen | nur Hex | Layout unbekannt |
-| 16, 18 | DisplayConfig, ModeConfig | lesen | nur Hex | Layout unbekannt |
+| 6 | MainBoard | lesen | nur Hex | die SR/F 2024 (Protokoll 29.0.0) antwortet nur mit Typ 2 (RESEND) |
+| 10 | DashStats | lesen | nur Hex | die SR/F 2024 antwortet nur mit Typ 2 (RESEND) |
+| 11–13 | ControlUnits, ErrorCodes, FactoryModes | lesen | nur Hex | wird beantwortet, siehe [unten](#weitere-typen-die-die-srf-2024-beantwortet) |
+| 16, 18 | DisplayConfig, ModeConfig | lesen | nur Hex | wird beantwortet, siehe unten |
 | 22 | LiveData | lesen | ja | V (Odometer plausibel) |
 | 23 | RangeEstimation | lesen | ja, siehe unten | V (SR/F 2024, Protokoll 29.0.0: dieselben Faktoren wie Firmware r30/r46) |
 | 27 | ChargeConfig | lesen | ja | Q; die SR/F 2024 (Protokoll 29.0.0) antwortet nur mit Typ 2 (RESEND), siehe unten |
-| 32 | FeatureConfig | lesen | nur Hex | Layout unbekannt |
+| 32 | FeatureConfig | lesen | nur Hex | wird beantwortet, siehe unten |
 
 Alle übrigen Typen (Schreiben von Modi, Ladeplan, Uhrzeit, Navigation, Firmware …) sind im Code
 **nicht erreichbar**: `request_packet()` lehnt alles außerhalb dieser Liste ab.
@@ -74,6 +75,11 @@ Alle übrigen Typen (Schreiben von Modi, Ladeplan, Uhrzeit, Navigation, Firmware
 | 58–65 | 8 | **Passcode-ähnliches Feld – wird maskiert** |
 | 66 | 2 | Ladeleistung, s16 × 100 W |
 | 68 | 2 | Restladezeit in min |
+| 70 | 2 | unbekannt; SR/F 2024: `A5 A5` vor Ladebeginn, `0B 00` beim und direkt nach dem Laden |
+
+Während eines Ladevorgangs an einer SR/F 2024 (AC, etwa 2,1 kW) blieben `b51` = `01`, `b52` = `0B` und
+`b56` = `01` unverändert. Das Stecker-Flag (53) ist gesetzt, sobald das Kabel steckt, und bleibt gesetzt, wenn die
+Wallbox die Ladesitzung pausiert. Etwa 10 s nach Ladeende trennt das Bike die BLE-Verbindung.
 
 ### Typ 22 – LiveData (≥ 39 Byte)
 
@@ -84,7 +90,7 @@ Alle übrigen Typen (Schreiben von Modi, Ladeplan, Uhrzeit, Navigation, Firmware
 | 8 | s16 | Verbrauch (Skala unklar) |
 | 10 | s16 | Geschwindigkeit km/h × 100 |
 | 12 | s32 | Neigung ° × 10 (links negativ) |
-| 16 | s16 | Akkuleistung in **ganzen kW**, Summe über alle Packs (Vorzeichen beim Laden noch unbekannt) |
+| 16 | s16 | Akkuleistung in **ganzen kW**, über alle Packs summiert; **beim Laden negativ** (−1/−2 bei 2,1 kW Ladeleistung, 0 nach Ladeende) |
 | 18, 22, 26 | s32 | Drehmoment, Rekuperation, Rekuperation Bremse (Skala unklar) |
 | 30, 34 | s32 | Längen-, Breitengrad in rad × 1e8 |
 | 38 | u8 | SoC % |
@@ -94,8 +100,8 @@ Alle übrigen Typen (Schreiben von Modi, Ladeplan, Uhrzeit, Navigation, Firmware
 Kein Reichweiten-Messwert, sondern 15 feste Faktoren aus der MBB-Firmware (gleich in Firmware r30 und r46):
 `B3 6D 87 5A 78 64 5A 50 64 5A 5A 5F 64 64 5A`
 
-Eine SR/F 2024 mit Protokoll 29.0.0 sendet genau diese Bytes, gefolgt von einem Füllbyte `FF` (16 Byte im
-Frame).
+Eine SR/F 2024 mit Protokoll 29.0.0 sendet genau diese Bytes, gefolgt von einem Füllbyte mit beliebigem Wert
+(gesehen: `FF`, `00`, `02`, `30`; 16 Byte im Frame).
 
 | Byte | Inhalt |
 |---|---|
@@ -121,16 +127,32 @@ requesting a resend for type 27 - giving up …“) und lässt den Typ bis zur n
 Abfragezyklus weg. „Charge target“ und „Charge configuration“ bleiben dann leer. Das gilt genauso für jeden
 anderen abgefragten Typ, den das Bike ablehnt.
 
+### Weitere Typen, die die SR/F 2024 beantwortet
+
+Jeweils beim Laden gelesen (Protokoll 29.0.0). Aufgeführt ist nur die Struktur, die man in den Daten sieht;
+die Bedeutung der Werte ist unbekannt, dekodiert wird nichts.
+
+| Typ | Länge | Beobachtung |
+|---|---|---|
+| 11 | 120 | Einträge mit je zwei Teilenummern in ASCII (Steuergeräte) |
+| 12 | 68 | 4 Null-Bytes (keine Fehlercodes?), danach offenbar Pufferreste der Typ-11-Antwort |
+| 13 | 112 | 5 Fahrmodus-Datensätze zu je 22 Byte (12 Byte ASCII-Name + 10 Byte Einstellungen) + 2 Byte |
+| 18 | 112 | Aufbau wie Typ 13, mit den an diesem Bike eingestellten Modi (inklusive eigener Modusnamen) |
+| 16 | 8 | `02 09 05 06 00 00 00 00` |
+| 32 | 96 | u32-Anzahl (15), 15 Datensätze zu je 6 Byte, beginnend mit dem Index 0–14, 2 Byte |
+
+Typ 4, 5, 6, 10 und 27 werden nur mit Typ 2 (RESEND) beantwortet.
+
 ## Offene Punkte
 
 * ~~Getrennte Werte für Hauptakku und Power Tank~~ – über BLE nicht verfügbar, nur auf dem CAN-Bus
   ([#2](https://github.com/ToBeHH/esphome-zero-srf/issues/2))
 * Bedeutung von `b51`, `b52`, `b56` im Statuspaket
-* Skalierung der „(raw)“-Werte in LiveData
+* Skalierung der „(raw)“-Werte in LiveData (außer Akkuleistung: ganze kW)
 * ~~Ob die SR/F 2024 dieselben RangeEstimation-Faktoren (23) sendet wie Firmware r30/r46~~ – ja, identisch
 * Welche Bikes/Firmwarestände Typ 27 (ChargeConfig) noch beantworten; die SR/F 2024 mit Protokoll 29.0.0
   nicht
-* Vorzeichen der Akkuleistung in LiveData (Laden vs. Fahren)
+* ~~Vorzeichen der Akkuleistung in LiveData~~ – beim Laden negativ
 
 Beiträge mit Hex-Dumps sind willkommen, siehe [DEBUGGING.de.md](DEBUGGING.de.md#rohdaten-für-unbekannte-pakete).
 

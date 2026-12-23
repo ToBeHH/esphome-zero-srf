@@ -16,7 +16,7 @@ Batterie, Kilometerstand, Ladeziel, VIN und Modell speichert der ESP zusätzlich
 |---|---|---|---|
 | Battery | % | Status (Typ 3) | Ladestand des Gesamtsystems. Mit *Extended Range Charging* (Cypher-Store-Upgrade) bis ca. 110 % |
 | Charging | an/aus | Status | Ladevorgang läuft |
-| Plugged in | an/aus | Status | Ladekabel steckt |
+| Plugged in | an/aus | Status | Ladekabel steckt. Das Bike trennt etwa 10 s nach Ladeende die Verbindung, deshalb kann der Wert nach dem Ausstecken auf „an“ stehen bleiben |
 | Charge power | W | Status | vom Bike gemeldete Ladeleistung (Auflösung 100 W) |
 | Charge time remaining | min | Status | vom Bike geschätzte Zeit bis zum **Ladeziel** – derselbe Wert wie in der Zero-App |
 | Range | km | berechnet | geschätzte Restreichweite, aus dem Ladestand berechnet wie in der Zero-App (siehe [Reichweite](#reichweite)) |
@@ -33,7 +33,8 @@ Batterie, Kilometerstand, Ladeziel, VIN und Modell speichert der ESP zusätzlich
 | Last event | Text | ESP | letzte wichtige Meldung (Pairing, Laden begonnen/beendet, Fehler) |
 
 Werte mit **„(raw)“** (Energie verbraucht, Verbrauch, Leistung, Drehmoment, Rekuperation) haben eine
-unbestätigte Skalierung. Sie sind standardmäßig deaktiviert und dienen dem Reverse Engineering.
+unbestätigte Skalierung. Sie sind standardmäßig deaktiviert und dienen dem Reverse Engineering. Ausnahme:
+„Power (raw)“ ist die Akkuleistung in ganzen kW, beim Laden negativ.
 
 ### Reichweite
 

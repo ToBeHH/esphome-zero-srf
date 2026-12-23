@@ -15,7 +15,7 @@ that they are available again immediately after an ESP restart.
 |---|---|---|---|
 | Battery | % | Status (type 3) | State of charge of the whole system. Up to about 110 % with *Extended Range Charging* (Cypher Store upgrade) |
 | Charging | on/off | Status | Charging is in progress |
-| Plugged in | on/off | Status | The charging cable is plugged in |
+| Plugged in | on/off | Status | The charging cable is plugged in. The bike drops the connection about 10 s after charging ends, so this can stay "on" after you unplug |
 | Charge power | W | Status | Charge power reported by the bike (resolution 100 W) |
 | Charge time remaining | min | Status | Time to the **charge target** as estimated by the bike – the same value as in the Zero app |
 | Range | km | computed | Estimated remaining range, computed from the state of charge the same way as the Zero app (see [Range](#range)) |
@@ -32,7 +32,8 @@ that they are available again immediately after an ESP restart.
 | Last event | text | ESP | Last important message (pairing, charging started/finished, errors) |
 
 Values marked **"(raw)"** (energy consumed, consumption, power, torque, regen, brake regen) have an
-unconfirmed scale. They are disabled by default and serve reverse engineering.
+unconfirmed scale. They are disabled by default and serve reverse engineering. Exception: "Power (raw)" is the
+battery power in whole kW, negative while charging.
 
 ### Range
 

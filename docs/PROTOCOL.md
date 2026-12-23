@@ -47,13 +47,14 @@ F1 F2 F4 F8 | u32 blocks | u16 type | u16 counter | payload (padded to 4 bytes) 
 | 3 | Status | read | yes, see below | V (VIN, model, SoC, charging plausible) |
 | 4 | PowerPack | read | – | not implemented on Gen3: the bike replies with type 2 (RESEND), empty body (Gen2 only) |
 | 5 | BatteryStatus | read | – | not implemented on Gen3, as type 4 |
-| 6 | MainBoard | read | hex only | layout unknown |
-| 10–13 | DashStats, ControlUnits, ErrorCodes, FactoryModes | read | hex only | layout unknown |
-| 16, 18 | DisplayConfig, ModeConfig | read | hex only | layout unknown |
+| 6 | MainBoard | read | hex only | the 2024 SR/F (protocol 29.0.0) replies with type 2 (RESEND) only |
+| 10 | DashStats | read | hex only | the 2024 SR/F replies with type 2 (RESEND) only |
+| 11–13 | ControlUnits, ErrorCodes, FactoryModes | read | hex only | answered, see [below](#other-types-answered-by-the-2024-srf) |
+| 16, 18 | DisplayConfig, ModeConfig | read | hex only | answered, see below |
 | 22 | LiveData | read | yes | V (odometer plausible) |
 | 23 | RangeEstimation | read | yes, see below | V (2024 SR/F, protocol 29.0.0: same factors as firmware r30/r46) |
 | 27 | ChargeConfig | read | yes | S; the 2024 SR/F (protocol 29.0.0) replies with type 2 (RESEND) only, see below |
-| 32 | FeatureConfig | read | hex only | layout unknown |
+| 32 | FeatureConfig | read | hex only | answered, see below |
 
 All other types (writing modes, charge schedule, time, navigation, firmware …) are **not reachable** in the
 code: `request_packet()` rejects everything outside this list.
@@ -74,6 +75,11 @@ code: `request_packet()` rejects everything outside this list.
 | 58–65 | 8 | **passcode-like field – is masked** |
 | 66 | 2 | Charge power, s16 × 100 W |
 | 68 | 2 | Charge time remaining in min |
+| 70 | 2 | unknown; 2024 SR/F: `A5 A5` before charging started, `0B 00` while and right after charging |
+
+During a charge on a 2024 SR/F (AC, about 2.1 kW) `b51` = `01`, `b52` = `0B` and `b56` = `01` did not change.
+The plug flag (53) is set as soon as the cable is connected and stays set when the wallbox pauses the session.
+About 10 s after charging ends the bike drops the BLE connection.
 
 ### Type 22 – LiveData (≥ 39 bytes)
 
@@ -84,7 +90,7 @@ code: `request_packet()` rejects everything outside this list.
 | 8 | s16 | consumption (scale unclear) |
 | 10 | s16 | speed km/h × 100 |
 | 12 | s32 | lean angle ° × 10 (left negative) |
-| 16 | s16 | battery power in **whole kW**, summed over all packs (sign for charging not yet known) |
+| 16 | s16 | battery power in **whole kW**, summed over all packs; **negative while charging** (−1/−2 at 2.1 kW charge power, 0 when charging has stopped) |
 | 18, 22, 26 | s32 | torque, regen, brake regen (scale unclear) |
 | 30, 34 | s32 | longitude, latitude in rad × 1e8 |
 | 38 | u8 | SoC % |
@@ -94,8 +100,8 @@ code: `request_packet()` rejects everything outside this list.
 Not a range reading, but 15 fixed factors built into the MBB firmware (the same in firmware r30 and r46):
 `B3 6D 87 5A 78 64 5A 50 64 5A 5A 5F 64 64 5A`
 
-A 2024 SR/F with protocol 29.0.0 sends exactly these bytes, followed by one padding byte `FF` (16 bytes in
-the frame).
+A 2024 SR/F with protocol 29.0.0 sends exactly these bytes, followed by one padding byte with an arbitrary value
+(seen `FF`, `00`, `02`, `30`; 16 bytes in the frame).
 
 | Byte | Content |
 |---|---|
@@ -121,16 +127,32 @@ requesting a resend for type 27 - giving up …") and leaves the type out of the
 connection. "Charge target" and "Charge configuration" then stay empty. The same applies to any other
 polled type the bike declines.
 
+### Other types answered by the 2024 SR/F
+
+Read once each during a charge (protocol 29.0.0). Only the structure that is visible in the data is listed;
+the meaning of the values is unknown, and nothing is decoded.
+
+| Type | Length | Observation |
+|---|---|---|
+| 11 | 120 | entries with two ASCII part numbers each (control units) |
+| 12 | 68 | 4 zero bytes (no error codes?), then what looks like leftover buffer content of the type 11 reply |
+| 13 | 112 | 5 ride mode records of 22 bytes (12-byte ASCII name + 10 bytes of settings) + 2 bytes |
+| 18 | 112 | same layout as type 13, with the modes as configured on this bike (including custom mode names) |
+| 16 | 8 | `02 09 05 06 00 00 00 00` |
+| 32 | 96 | u32 count (15), 15 records of 6 bytes starting with the index 0–14, 2 bytes |
+
+Types 4, 5, 6, 10 and 27 are answered with type 2 (RESEND) only.
+
 ## Open questions
 
 * ~~Separate values for the main battery and the Power Tank~~ – not available over BLE, only on the CAN bus
   ([#2](https://github.com/ToBeHH/esphome-zero-srf/issues/2))
 * Meaning of `b51`, `b52`, `b56` in the status packet
-* Scale of the "(raw)" values in LiveData
+* Scale of the "(raw)" values in LiveData (except battery power: whole kW)
 * ~~Whether the 2024 SR/F sends the same RangeEstimation (23) factors as firmware r30/r46~~ – yes, identical
 * Which bikes/firmware versions still answer type 27 (ChargeConfig); the 2024 SR/F with protocol 29.0.0
   does not
-* Sign of the battery power in LiveData (charging vs. riding)
+* ~~Sign of the battery power in LiveData~~ – negative while charging
 
 Contributions with hex dumps are welcome, see
 [DEBUGGING.md](DEBUGGING.md#raw-data-for-unknown-packets).
