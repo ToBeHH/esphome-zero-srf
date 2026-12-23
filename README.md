@@ -21,7 +21,7 @@ connection while the bike is charging. An optional WS2812 LED shows the current 
 ## Features
 
 * State of charge (also above 100 % with *Extended Range Charging*), charger plug, charging, charge power,
-  charge time remaining, charge target, odometer, ready to ride, VIN, model, protocol version
+  battery power, charge time remaining, charge target, odometer, ready to ride, VIN, model, protocol version
 * Estimated remaining range, computed like the Zero app (route, ride style, temperature, terrain selectable
   in Home Assistant)
 * Passkey pairing directly from Home Assistant (text field "Pairing code"), learn mode for the bike address

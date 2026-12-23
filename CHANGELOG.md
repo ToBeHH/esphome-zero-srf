@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 – 2026-12-23
 * New sensor **"Range"** (km): estimated remaining range, computed from the state of charge like the Zero app
   does. Route, ride style, temperature and terrain are new select entities ("Range route" etc.). The factors
   are built in; with "Extended polling" they are also read from the bike (type 23) and compared
@@ -20,7 +20,7 @@
   next connection.
 * Confirmed on a 2024 SR/F (protocol 29.0.0): it sends the same type 23 factors as firmware r30/r46. A
   sanitized packet capture of a charge is in [docs/captures](docs/captures/README.md).
-* Fixed: `zero-srf.yaml` still reported project version 0.4.0 to Home Assistant; now 0.5.0.
+* Fixed: in 0.5.0, `zero-srf.yaml` still reported project version 0.4.0 to Home Assistant.
 
 ## 0.5.0 – 2026-12-01
 * CI now also builds the firmware on pull requests, not only after a merge to `main`. Pushes to other branches

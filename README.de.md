@@ -20,7 +20,8 @@ Verbindung, solange geladen wird. Eine optionale WS2812-LED zeigt den Zustand an
 
 ## Funktionen
 
-* Ladestand (auch > 100 % mit *Extended Range Charging*), Ladestecker, Lädt, Ladeleistung, Restladezeit,
+* Ladestand (auch > 100 % mit *Extended Range Charging*), Ladestecker, Lädt, Ladeleistung, Akkuleistung,
+  Restladezeit,
   Ladeziel, Kilometerstand, Fahrbereit, VIN, Modell, Protokollversion
 * Geschätzte Restreichweite, berechnet wie in der Zero-App (Strecke, Fahrstil, Temperatur, Gelände in Home
   Assistant wählbar)

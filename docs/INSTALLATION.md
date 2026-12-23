@@ -36,7 +36,7 @@ Ways to get them there:
   the repository:
   ```yaml
   external_components:
-    - source: github://ToBeHH/esphome-zero-srf@main
+    - source: github://ToBeHH/esphome-zero-srf@v0.6.0
       components: [zero_ble]
       refresh: 1d
   ```
@@ -46,10 +46,11 @@ Ways to get them there:
     - source:
         type: git
         url: https://github.com/ToBeHH/esphome-zero-srf
-        ref: main
+        ref: v0.6.0
         path: zero_srf/components
       components: [zero_ble]
   ```
+  `v0.6.0` pins the current release; use `main` to follow the latest state.
 
 > macOS: copying via Finder/Samba creates `._*` files. They break the ESPHome build (`._zero_ble.cpp`). Delete
 > them first or use `COPYFILE_DISABLE=1` (the deploy script does this).
