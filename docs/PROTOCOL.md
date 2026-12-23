@@ -51,7 +51,7 @@ F1 F2 F4 F8 | u32 blocks | u16 type | u16 counter | payload (padded to 4 bytes) 
 | 10 | DashStats | read | hex only | the 2024 SR/F replies with type 2 (RESEND) only |
 | 11–13 | ControlUnits, ErrorCodes, FactoryModes | read | hex only | answered, see [below](#other-types-answered-by-the-2024-srf) |
 | 16, 18 | DisplayConfig, ModeConfig | read | hex only | answered, see below |
-| 21 | ChargeConfig | read | yes, see below | app source (atomicdog, [#3](https://github.com/ToBeHH/esphome-zero-srf/pull/3)) |
+| 21 | ChargeConfig | read | yes, see below | V (2024 SR/F; number from the app source, [#3](https://github.com/ToBeHH/esphome-zero-srf/pull/3)) |
 | 22 | LiveData | read | yes | V (odometer plausible) |
 | 23 | RangeEstimation | read | yes, see below | V (2024 SR/F, protocol 29.0.0: same factors as firmware r30/r46) |
 | 32 | FeatureConfig | read | hex only | answered, see below |
@@ -124,6 +124,9 @@ Route, ride style, temperature and terrain are app settings; only `cap_new` is u
 
 The Zero app calls these fields `enabled, inStorageMode, socCalcValue, hardTarget, recurringCharge,
 chargingOverride`; the names used here are those of ZeroBLE.
+
+A 2024 SR/F (protocol 29.0.0) replies `01 00 55 00 00 00 00 00`: enabled, target 85 %, everything else off
+(the last two bytes are padding).
 
 ZeroBLE uses type 27 for this packet. In the app's packet list 27 is the Starcom registration, and a 2024
 SR/F answers it with type 2 (RESEND) only. The ESP does not request it any more.

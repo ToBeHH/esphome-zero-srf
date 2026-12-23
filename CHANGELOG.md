@@ -13,7 +13,8 @@
 * New sensor **"Battery power"** (kW, whole kW, negative while charging). **Breaking:** it replaces
   "Power (raw)" (`power_raw` → `battery_power`); that sensor was disabled by default.
 * **Fixed:** the charge configuration is packet type **21**, not 27 (which is the Starcom registration), thanks
-  to atomicdog. "Request packet type" and "Extended polling" use 21 now.
+  to atomicdog. "Request packet type" and "Extended polling" use 21 now. Confirmed on a 2024 SR/F, so
+  "Charge target" works there.
 * "Range" now rounds like the app and is capped at 100 % state of charge.
 * A packet type the bike declines (only RESEND, even after two resends) is no longer polled again until the
   next connection.

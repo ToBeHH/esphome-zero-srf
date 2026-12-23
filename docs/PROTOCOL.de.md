@@ -51,7 +51,7 @@ F1 F2 F4 F8 | u32 Blöcke | u16 Typ | u16 Zähler | Payload (auf 4 Byte aufgefü
 | 10 | DashStats | lesen | nur Hex | die SR/F 2024 antwortet nur mit Typ 2 (RESEND) |
 | 11–13 | ControlUnits, ErrorCodes, FactoryModes | lesen | nur Hex | wird beantwortet, siehe [unten](#weitere-typen-die-die-srf-2024-beantwortet) |
 | 16, 18 | DisplayConfig, ModeConfig | lesen | nur Hex | wird beantwortet, siehe unten |
-| 21 | ChargeConfig | lesen | ja, siehe unten | App-Quellcode (atomicdog, [#3](https://github.com/ToBeHH/esphome-zero-srf/pull/3)) |
+| 21 | ChargeConfig | lesen | ja, siehe unten | V (SR/F 2024; Nummer aus dem App-Quellcode, [#3](https://github.com/ToBeHH/esphome-zero-srf/pull/3)) |
 | 22 | LiveData | lesen | ja | V (Odometer plausibel) |
 | 23 | RangeEstimation | lesen | ja, siehe unten | V (SR/F 2024, Protokoll 29.0.0: dieselben Faktoren wie Firmware r30/r46) |
 | 32 | FeatureConfig | lesen | nur Hex | wird beantwortet, siehe unten |
@@ -124,6 +124,9 @@ genauso (Sensor „Range“, siehe [ENTITIES.de.md](ENTITIES.de.md#reichweite)).
 
 Die Zero-App nennt die Felder `enabled, inStorageMode, socCalcValue, hardTarget, recurringCharge,
 chargingOverride`; die Namen hier stammen aus ZeroBLE.
+
+Eine SR/F 2024 (Protokoll 29.0.0) antwortet `01 00 55 00 00 00 00 00`: aktiv, Ziel 85 %, alles andere aus
+(die letzten beiden Bytes sind Füllung).
 
 ZeroBLE benutzt für dieses Paket Typ 27. In der Paketliste der App ist 27 die Starcom-Registrierung, und eine
 SR/F 2024 beantwortet ihn nur mit Typ 2 (RESEND). Der ESP fragt ihn nicht mehr ab.
