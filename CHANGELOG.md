@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.6.0 – 2026-12-23
+* New sensor **"Range"** (km): estimated remaining range, computed from the state of charge like the Zero app
+  does. Route, ride style, temperature and terrain are new select entities ("Range route" etc.). The factors
+  are built in; with "Extended polling" they are also read from the bike (type 23) and compared
+  ([#2](https://github.com/ToBeHH/esphome-zero-srf/issues/2)).
+* Protocol notes from [#2](https://github.com/ToBeHH/esphome-zero-srf/issues/2): layout of type 23, types 4/5
+  are not implemented on Gen3, no separate Power Tank values over BLE, LiveData bytes 16–17 are battery power
+  in whole kW.
+* Protocol notes from a charge recorded on a 2024 SR/F: battery power is negative while charging, types 6 and
+  10 are not implemented either, structure of the replies to types 11–13, 16, 18 and 32.
+* New sensor **"Battery power"** (kW, whole kW, negative while charging). **Breaking:** it replaces
+  "Power (raw)" (`power_raw` → `battery_power`); that sensor was disabled by default.
+* **Fixed:** the charge configuration is packet type **21**, not 27 (which is the Starcom registration), thanks
+  to atomicdog. "Request packet type" and "Extended polling" use 21 now. Confirmed on a 2024 SR/F, so
+  "Charge target" works there.
+* "Range" now rounds like the app and is capped at 100 % state of charge.
+* A packet type the bike declines (only RESEND, even after two resends) is no longer polled again until the
+  next connection.
+* Confirmed on a 2024 SR/F (protocol 29.0.0): it sends the same type 23 factors as firmware r30/r46. A
+  sanitized packet capture of a charge is in [docs/captures](docs/captures/README.md).
+* Fixed: in 0.5.0, `zero-srf.yaml` still reported project version 0.4.0 to Home Assistant.
+
 ## 0.5.0 – 2026-12-01
 * CI now also builds the firmware on pull requests, not only after a merge to `main`. Pushes to other branches
   are checked once a pull request is open. Removed a cache step that never saved anything.

@@ -173,13 +173,43 @@ int main() {
   // 8. odd payload length padded to 4-byte blocks
   {
     uint8_t six[6] = {1, 0, 80, 0, 0, 0};
-    auto f = build_frame(27, six, 6);
+    auto f = build_frame(21, six, 6);
     CHECK(f.size() == 20 + 8);
     Collector c;
     c.feed_chunked(f, 20);
     ChargeConfig cc;
     CHECK(c.types.size() == 1 && decode_charge_config(c.payloads[0].data(), c.payloads[0].size(), cc));
     CHECK(cc.active && cc.target == 80);
+  }
+
+  // 9. RangeEstimation (type 23): fixed factors from issue #2, range computed like the app
+  {
+    auto rp = hex("B3 6D 87 5A 78 64 5A 50 64 5A 5A 5F 64 64 5A");
+    auto f = build_frame(23, rp.data(), rp.size());
+    Collector c;
+    c.feed_chunked(f, 20);
+    RangeFactors rf{};
+    CHECK(c.types.size() == 1 && c.types[0] == 23);
+    CHECK(decode_range_factors(c.payloads[0].data(), c.payloads[0].size(), rf));
+    CHECK(range_factors_equal(rf, DEFAULT_RANGE_FACTORS));
+    CHECK(rf.route[0] == 179 && rf.route[4] == 120 && rf.capacity[0] == 100 && rf.terrain[1] == 90);
+    // 100 % city, best case: 179 mi
+    double r = estimate_range_miles(100, rf, RangeRoute::CITY, RideStyle::CONSERVATIVE, RangeTemp::WARM, Terrain::FLAT);
+    CHECK(r > 178.99 && r < 179.01);
+    // 50 % freeway, aggressive, cold, hill: 0.5 * 90 * 0.9 * 0.9 * 0.9 = 32.805 mi
+    r = estimate_range_miles(50, rf, RangeRoute::FREEWAY, RideStyle::AGGRESSIVE, RangeTemp::COLD, Terrain::HILL);
+    CHECK(r > 32.80 && r < 32.81);
+    CHECK(std::isnan(estimate_range_miles(NAN, rf, RangeRoute::CITY, RideStyle::CONSERVATIVE, RangeTemp::WARM,
+                                          Terrain::FLAT)));
+    // like the app: capped at 100 %, miles rounded, km truncated
+    r = estimate_range_miles(110, rf, RangeRoute::CITY, RideStyle::CONSERVATIVE, RangeTemp::WARM, Terrain::FLAT);
+    CHECK(r > 178.99 && r < 179.01);
+    r = estimate_range_miles(67, rf, RangeRoute::CITY_HIGHWAY, RideStyle::CONSERVATIVE, RangeTemp::MILD, Terrain::FLAT);
+    CHECK(app_range_km(r) == 138);  // 85.93 mi -> 86 mi -> 138.40 km
+    // too short or a zero factor -> rejected
+    CHECK(!decode_range_factors(rp.data(), 14, rf));
+    rp[3] = 0;
+    CHECK(!decode_range_factors(rp.data(), rp.size(), rf));
   }
 
   printf("%s (%d failures)\n", failures ? "FAILED" : "ALL TESTS PASSED", failures);

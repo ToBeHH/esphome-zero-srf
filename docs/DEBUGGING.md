@@ -22,9 +22,9 @@ There is no web interface – logs are only available through the encrypted API.
 |---|---|
 | **Debug Hex dump in log** | Values are missing/wrong, or you are investigating new packet layouts. Logs every frame (TX and RX) completely as hex |
 | **Debug Raw packets as HA event** | Collect data in HA over a longer period. Developer tools → Events → listen to `esphome.zero_srf_packet` |
-| **Debug Packet type** + **Debug Request packet type** | Request one specific packet (e.g. 4 PowerPack, 5 BatteryStatus) |
+| **Debug Packet type** + **Debug Request packet type** | Request one specific packet (e.g. 6 MainBoard, 23 RangeEstimation) |
 | **Debug Request all read packets** | Request every known read type once |
-| **Extended polling (charge target, range)** | Also read charge target (27) and range (23) cyclically |
+| **Extended polling (charge target, range)** | Also read charge target (21) and range (23) cyclically |
 
 The debug sensors (Frames OK, CRC errors, resyncs, credits, connections, bonds, heap, packet statistics) show
 the state without a log. They are categorized as *diagnostic*, and some are disabled by default.

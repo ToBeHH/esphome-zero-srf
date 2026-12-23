@@ -35,7 +35,7 @@ Wege dorthin:
   Repository geladen werden:
   ```yaml
   external_components:
-    - source: github://ToBeHH/esphome-zero-srf@main
+    - source: github://ToBeHH/esphome-zero-srf@v0.6.0
       components: [zero_ble]
       refresh: 1d
   ```
@@ -44,10 +44,11 @@ Wege dorthin:
     - source:
         type: git
         url: https://github.com/ToBeHH/esphome-zero-srf
-        ref: main
+        ref: v0.6.0
         path: zero_srf/components
       components: [zero_ble]
   ```
+  `v0.6.0` legt das aktuelle Release fest; mit `main` folgt man dem neuesten Stand.
 
 > macOS: Beim Kopieren per Finder/Samba entstehen `._*`-Dateien. Diese brechen den ESPHome-Build
 > (`._zero_ble.cpp`). Vorher löschen oder `COPYFILE_DISABLE=1` verwenden (macht das Deploy-Skript).

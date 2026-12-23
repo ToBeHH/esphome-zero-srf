@@ -62,7 +62,8 @@ eine vollständige Verwendung zeigt `zero-srf.yaml`.
 | `id(zero).confirm_numeric_comparison(bool)` | Vergleichscode bestätigen (`true`) oder ablehnen |
 | `id(zero).request_packet(uint16_t)` | ein Lese-Paket aus der Allow-List anfordern |
 | `id(zero).probe_all()` | alle Lese-Pakete anfordern |
-| `id(zero).set_extended_polling(bool)` | Ladekonfig + Reichweite mit abfragen |
+| `id(zero).set_extended_polling(bool)` | Ladekonfig + Reichweitenfaktoren mit abfragen |
+| `id(zero).set_range_route(i)` / `set_range_ride_style(i)` / `set_range_temperature(i)` / `set_range_terrain(i)` | Reichweiten-Einstellungen als Index, in der Reihenfolge der Selects in `zero-srf.yaml` (z. B. Strecke 0 = City … 4 = City/Freeway) |
 | `id(zero).set_hex_dump(bool)` | Hex-Dump ein/aus |
 | `id(zero).reconnect()` / `remove_bond()` / `forget_bike()` | siehe [ENTITIES](ENTITIES.de.md#bedienung) |
-| `get_link_state()`, `is_ready()`, `has_data()`, `get_soc()`, `is_charging()`, `is_plugged_in()`, `is_learn_mode()` | Zustand abfragen |
+| `get_link_state()`, `is_ready()`, `has_data()`, `get_soc()`, `get_range_km()`, `is_charging()`, `is_plugged_in()`, `is_learn_mode()` | Zustand abfragen |

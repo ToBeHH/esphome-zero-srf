@@ -62,7 +62,8 @@ are listed in `zero_srf/components/zero_ble/sensor.py`, `binary_sensor.py` and `
 | `id(zero).confirm_numeric_comparison(bool)` | Confirm (`true`) or reject the comparison code |
 | `id(zero).request_packet(uint16_t)` | Request one read packet from the allow-list |
 | `id(zero).probe_all()` | Request all read packets |
-| `id(zero).set_extended_polling(bool)` | Also poll charge config + range |
+| `id(zero).set_extended_polling(bool)` | Also poll charge config + range factors |
+| `id(zero).set_range_route(i)` / `set_range_ride_style(i)` / `set_range_temperature(i)` / `set_range_terrain(i)` | Range settings by index, in the order of the selects in `zero-srf.yaml` (e.g. route 0 = City … 4 = City/Freeway) |
 | `id(zero).set_hex_dump(bool)` | Hex dump on/off |
 | `id(zero).reconnect()` / `remove_bond()` / `forget_bike()` | See [ENTITIES](ENTITIES.md#controls) |
-| `get_link_state()`, `is_ready()`, `has_data()`, `get_soc()`, `is_charging()`, `is_plugged_in()`, `is_learn_mode()` | Query the state |
+| `get_link_state()`, `is_ready()`, `has_data()`, `get_soc()`, `get_range_km()`, `is_charging()`, `is_plugged_in()`, `is_learn_mode()` | Query the state |
